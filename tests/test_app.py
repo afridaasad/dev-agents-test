@@ -1,3 +1,4 @@
+import re
 from html.parser import HTMLParser
 
 import pytest
@@ -77,3 +78,12 @@ def test_calculator_page_has_boxes_button_and_result_line(client):
     assert [t.get("type") for t in tags if t["tag"] == "input"] == ["number", "number"]
     assert [t["text"] for t in tags if t["tag"] == "button"] == ["Add"]
     assert len([t for t in tags if t.get("id") == "result"]) == 1
+
+
+def test_calculator_page_script_calls_add_and_has_both_messages(client):
+    # Source check only: there is no browser test tool, so the click itself needs a UI check.
+    tags = Tags(client.get("/calculator").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"""fetch\(\s*["'`]add\?""", script)  # relative URL
+    assert "URLSearchParams" in script
+    assert "Result: " in script and "Enter two numbers" in script
