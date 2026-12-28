@@ -104,10 +104,24 @@ def test_calculator_page_has_boxes_button_and_result_line(client):
     tags = Tags(response.text).found
     assert [t.get("type") for t in tags if t["tag"] == "input"] == ["number", "number"]
     buttons = [t for t in tags if t["tag"] == "button"]
-    assert [t["text"] for t in buttons] == ["Add", "Multiply"]  # Add first, so Enter still adds
-    assert [t.get("value") for t in buttons] == ["add", "multiply"]
-    assert all(t.get("type", "submit") == "submit" for t in buttons)  # both use the submit handler
+    assert [t["text"] for t in buttons] == ["Add", "Multiply", "New"]  # Add first, so Enter still adds
+    assert [t.get("value") for t in buttons] == ["add", "multiply", None]
+    assert [t.get("type", "submit") for t in buttons] == ["submit", "submit", "reset"]
+    form = re.search(r"<form\b.*?</form>", response.text, re.DOTALL).group()
+    assert [t["text"] for t in Tags(form).found if t["tag"] == "button"] == ["Add", "Multiply", "New"]  # reset needs the form
     assert len([t for t in tags if t.get("id") == "result"]) == 1
+
+
+def test_calculator_page_script_clears_result_on_reset(client):
+    # Source check only: clearing the boxes and ignoring a late answer need a UI check.
+    tags = Tags(client.get("/calculator").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # The clearing must be inside the reset handler: the submit handler also empties the result.
+    assert re.search(
+        r"""(?:\bonreset\s*=|addEventListener\(\s*["'`]reset["'`]\s*,)"""
+        r"""[^{};]*(?:\{[^{}]*?)?result\.textContent\s*=\s*(["'`])\1""",
+        script,
+    )
 
 
 def test_calculator_page_script_calls_add_or_multiply_and_has_both_messages(client):
