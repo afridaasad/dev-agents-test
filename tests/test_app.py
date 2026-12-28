@@ -103,14 +103,19 @@ def test_calculator_page_has_boxes_button_and_result_line(client):
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
     tags = Tags(response.text).found
     assert [t.get("type") for t in tags if t["tag"] == "input"] == ["number", "number"]
-    assert [t["text"] for t in tags if t["tag"] == "button"] == ["Add"]
+    buttons = [t for t in tags if t["tag"] == "button"]
+    assert [t["text"] for t in buttons] == ["Add", "Multiply"]  # Add first, so Enter still adds
+    assert [t.get("value") for t in buttons] == ["add", "multiply"]
+    assert all(t.get("type", "submit") == "submit" for t in buttons)  # both use the submit handler
     assert len([t for t in tags if t.get("id") == "result"]) == 1
 
 
-def test_calculator_page_script_calls_add_and_has_both_messages(client):
-    # Source check only: there is no browser test tool, so the click itself needs a UI check.
+def test_calculator_page_script_calls_add_or_multiply_and_has_both_messages(client):
+    # Source check only: there is no browser test tool, so the clicks themselves need a UI check.
     tags = Tags(client.get("/calculator").text).found
     script = "".join(t["text"] for t in tags if t["tag"] == "script")
-    assert re.search(r"""fetch\(\s*["'`]add\?""", script)  # relative URL
+    assert "event.submitter" in script
+    assert re.search(r"""["'`]add["'`]""", script)  # fallback when there is no submitter
+    assert re.search(r"fetch\(\s*`\$\{[^}]+\}\?", script)  # relative URL: starts with the operation
     assert "URLSearchParams" in script
     assert "Result: " in script and "Enter two numbers" in script
