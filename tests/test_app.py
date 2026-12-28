@@ -24,3 +24,9 @@ def test_rejects_bad_input(client, body):
 
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
+
+
+@pytest.mark.parametrize("a, b, body", [("2", "2", '{"result":4}'), ("0.1", "0.2", '{"result":0.3}')])
+def test_add_returns_rounded_sum(client, a, b, body):
+    response = client.get("/add", params={"a": a, "b": b})
+    assert response.status_code == 200 and response.text == body  # text, so 4.0 does not pass as 4

@@ -52,6 +52,14 @@ def health():
     return {"status": "ok", "commit": commit.read_text().strip() if commit.exists() else "unknown"}
 
 
+@app.get("/add")
+def add(a: str = "", b: str = ""):  # text, so bad input never reaches the vendor validation message
+    total = round(float(a) + float(b), 10)
+    if total.is_integer() and abs(total) < 2**53:
+        total = int(total)  # 4, not 4.0
+    return {"result": total}
+
+
 @app.get("/vendors")
 def list_vendors():
     with db() as conn:
