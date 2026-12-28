@@ -1,4 +1,5 @@
 """Mini Vendor List: FastAPI, SQLite, one web page."""
+import math
 import os
 import re
 import sqlite3
@@ -54,7 +55,12 @@ def health():
 
 @app.get("/add")
 def add(a: str = "", b: str = ""):  # text, so bad input never reaches the vendor validation message
-    total = round(float(a) + float(b), 10)
+    try:
+        total = round(float(a) + float(b), 10)
+    except ValueError:  # missing or not a number
+        total = math.nan
+    if not math.isfinite(total):  # nan, inf, a too-large input or an overflowing sum
+        return error(400, "a and b must be numbers")
     if total.is_integer() and abs(total) < 2**53:
         total = int(total)  # 4, not 4.0
     return {"result": total}

@@ -30,3 +30,23 @@ def test_health_has_commit(client):
 def test_add_returns_rounded_sum(client, a, b, body):
     response = client.get("/add", params={"a": a, "b": b})
     assert response.status_code == 200 and response.text == body  # text, so 4.0 does not pass as 4
+
+
+@pytest.mark.parametrize("params", [
+    {}, {"b": "2"}, {"a": "2"},  # missing
+    {"a": "", "b": "2"}, {"a": "x", "b": "2"}, {"a": "2", "b": "x"},  # not a number
+    {"a": "nan", "b": "2"}, {"a": "2", "b": "nan"},
+    {"a": "inf", "b": "2"}, {"a": "2", "b": "-inf"},
+    {"a": "1e400", "b": "2"}, {"a": "2", "b": "1e400"},  # too large
+    {"a": "1e308", "b": "1e308"}, {"a": "-1e308", "b": "-1e308"},  # sum overflows
+])
+def test_add_rejects_bad_input(client, params):
+    response = client.get("/add", params=params)
+    assert response.status_code == 400
+    assert response.json() == {"error": "a and b must be numbers"}
+
+
+@pytest.mark.parametrize("a, b, result", [("-1.5", "0.25", -1.25), ("-2", "-3", -5), ("2.5", "-0.5", 2)])
+def test_add_accepts_decimals_and_negatives(client, a, b, result):
+    response = client.get("/add", params={"a": a, "b": b})
+    assert response.status_code == 200 and response.json() == {"result": result}
