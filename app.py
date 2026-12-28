@@ -1,5 +1,6 @@
 """Mini Vendor List: FastAPI, SQLite, one web page."""
 import math
+import operator
 import os
 import re
 import sqlite3
@@ -58,17 +59,26 @@ def health():
     return {"status": "ok", "commit": commit.read_text().strip() if commit.exists() else "unknown"}
 
 
+def calculate(operation, a, b):
+    try:
+        result = round(operation(float(a), float(b)), 10)
+    except ValueError:  # missing or not a number
+        result = math.nan
+    if not math.isfinite(result):  # nan, inf, a too-large input or an overflowing result
+        return error(400, "a and b must be numbers")
+    if result.is_integer() and abs(result) < 2**53:
+        result = int(result)  # 4, not 4.0
+    return {"result": result}
+
+
 @app.get("/add")
 def add(a: str = "", b: str = ""):  # text, so bad input never reaches the vendor validation message
-    try:
-        total = round(float(a) + float(b), 10)
-    except ValueError:  # missing or not a number
-        total = math.nan
-    if not math.isfinite(total):  # nan, inf, a too-large input or an overflowing sum
-        return error(400, "a and b must be numbers")
-    if total.is_integer() and abs(total) < 2**53:
-        total = int(total)  # 4, not 4.0
-    return {"result": total}
+    return calculate(operator.add, a, b)
+
+
+@app.get("/multiply")
+def multiply(a: str = "", b: str = ""):
+    return calculate(operator.mul, a, b)
 
 
 @app.get("/vendors")

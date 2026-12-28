@@ -71,6 +71,33 @@ def test_add_accepts_decimals_and_negatives(client, a, b, result):
     assert response.status_code == 200 and response.json() == {"result": result}
 
 
+@pytest.mark.parametrize("a, b, body", [
+    ("2", "3", '{"result":6}'),
+    ("0.1", "0.2", '{"result":0.02}'),  # rounded to 10 places
+    ("-1.5", "2", '{"result":-3}'),
+    ("2.5", "0.5", '{"result":1.25}'),
+])
+def test_multiply_returns_rounded_product(client, a, b, body):
+    response = client.get("/multiply", params={"a": a, "b": b})
+    assert response.status_code == 200 and response.text == body  # text, so 6.0 does not pass as 6
+
+
+@pytest.mark.parametrize("params", [
+    {}, {"b": "2"}, {"a": "2"},  # missing
+    {"a": "", "b": "2"}, {"a": "2", "b": ""},  # empty
+    {"a": "x", "b": "2"}, {"a": "2", "b": "x"},  # not a number
+    {"a": "nan", "b": "2"}, {"a": "2", "b": "nan"},
+    {"a": "inf", "b": "2"}, {"a": "2", "b": "inf"},
+    {"a": "-inf", "b": "2"}, {"a": "2", "b": "-inf"},
+    {"a": "1e400", "b": "2"}, {"a": "2", "b": "1e400"},  # too large
+    {"a": "1e308", "b": "10"},  # product overflows
+])
+def test_multiply_rejects_bad_input(client, params):
+    response = client.get("/multiply", params=params)
+    assert response.status_code == 400
+    assert response.text == '{"error":"a and b must be numbers"}'
+
+
 def test_calculator_page_has_boxes_button_and_result_line(client):
     response = client.get("/calculator")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
