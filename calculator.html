@@ -8,13 +8,21 @@
   <input name="b" type="number" step="any" placeholder="Second number" aria-label="Second number">
   <button value="add">Add</button>
   <button value="multiply">Multiply</button>
+  <button type="reset">New</button>
 </form>
 <p id="result" role="status"></p>
 <script>
   const result = document.getElementById("result");
   const hint ="Enter two numbers";
+  // Raised by every submit and reset, so a late answer to an earlier request is ignored.
+  let request = 0;
+  document.getElementById("calculator").onreset = () => {
+    request++;
+    result.textContent = "";
+  };
   document.getElementById("calculator").onsubmit = async event => {
     event.preventDefault();
+    const current = ++request;
     const values = Object.fromEntries(new FormData(event.target));
     // A number box holding text that is not a number has the value "".
     if (!Object.values(values).every(v => v !== "" && Number.isFinite(Number(v)))) {
@@ -24,7 +32,10 @@
     result.textContent = "";
     const operation = event.submitter?.value || "add";
     const response = await fetch(`${operation}?${new URLSearchParams(values)}`);
-    if (response.ok) result.textContent = "Result: " + (await response.json()).result;
-    else if (response.status === 400) result.textContent = hint;
+    if (current !== request) return;
+    if (response.ok) {
+      const body = await response.json();
+      if (current === request) result.textContent = "Result: " + body.result;
+    } else if (response.status === 400) result.textContent = hint;
   };
 </script>
