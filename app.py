@@ -47,6 +47,11 @@ def page():
     return (HERE / "index.html").read_text()
 
 
+@app.get("/calculator", response_class=HTMLResponse)
+def calculator():
+    return (HERE / "calculator.html").read_text()
+
+
 @app.get("/health")
 def health():
     commit = HERE / "COMMIT"
