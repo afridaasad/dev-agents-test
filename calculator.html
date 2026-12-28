@@ -6,7 +6,8 @@
 <form id="calculator" novalidate>
   <input name="a" type="number" step="any" placeholder="First number" aria-label="First number">
   <input name="b" type="number" step="any" placeholder="Second number" aria-label="Second number">
-  <button>Add</button>
+  <button value="add">Add</button>
+  <button value="multiply">Multiply</button>
 </form>
 <p id="result" role="status"></p>
 <script>
@@ -21,7 +22,8 @@
       return;
     }
     result.textContent = "";
-    const response = await fetch(`add?${new URLSearchParams(values)}`);
+    const operation = event.submitter?.value || "add";
+    const response = await fetch(`${operation}?${new URLSearchParams(values)}`);
     if (response.ok) result.textContent = "Result: " + (await response.json()).result;
     else if (response.status === 400) result.textContent = hint;
   };
