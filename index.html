@@ -1,0 +1,34 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Vendor List</title>
+<h1>Vendors</h1>
+<form id="add">
+  <input name="name" placeholder="Name">
+  <input name="email" placeholder="Email">
+  <input name="trade" placeholder="Trade">
+  <button>Add vendor</button>
+</form>
+<p id="message" role="alert"></p>
+<ul id="list"></ul>
+<script>
+  const list = document.getElementById("list");
+  const message = document.getElementById("message");
+  async function load() {
+    const vendors = await (await fetch("vendors")).json();
+    list.replaceChildren(...vendors.map(v => {
+      const item = document.createElement("li");
+      item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
+      return item;
+    }));
+  }
+  document.getElementById("add").onsubmit = async event => {
+    event.preventDefault();
+    const response = await fetch("vendors", {method: "POST",
+      headers: {"Content-Type": "application/json"},
+      body: JSON.stringify(Object.fromEntries(new FormData(event.target)))});
+    message.textContent = response.ok ? "" : (await response.json()).error;
+    if (response.ok) { event.target.reset(); load(); }
+  };
+  load();
+</script>
