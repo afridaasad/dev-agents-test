@@ -1,7 +1,26 @@
+import re
+from html.parser import HTMLParser
+
 import pytest
 from fastapi.testclient import TestClient
 
 from app import app
+
+
+class Tags(HTMLParser):
+    """Collects each start tag with its attributes and the text that follows it."""
+
+    def __init__(self, html):
+        super().__init__()
+        self.found = []
+        self.feed(html)
+
+    def handle_starttag(self, tag, attrs):
+        self.found.append({"tag": tag, "text": "", **dict(attrs)})
+
+    def handle_data(self, data):
+        if self.found:
+            self.found[-1]["text"] += data.strip()
 
 
 @pytest.fixture
@@ -24,3 +43,47 @@ def test_rejects_bad_input(client, body):
 
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
+
+
+@pytest.mark.parametrize("a, b, body", [("2", "2", '{"result":4}'), ("0.1", "0.2", '{"result":0.3}')])
+def test_add_returns_rounded_sum(client, a, b, body):
+    response = client.get("/add", params={"a": a, "b": b})
+    assert response.status_code == 200 and response.text == body  # text, so 4.0 does not pass as 4
+
+
+@pytest.mark.parametrize("params", [
+    {}, {"b": "2"}, {"a": "2"},  # missing
+    {"a": "", "b": "2"}, {"a": "x", "b": "2"}, {"a": "2", "b": "x"},  # not a number
+    {"a": "nan", "b": "2"}, {"a": "2", "b": "nan"},
+    {"a": "inf", "b": "2"}, {"a": "2", "b": "-inf"},
+    {"a": "1e400", "b": "2"}, {"a": "2", "b": "1e400"},  # too large
+    {"a": "1e308", "b": "1e308"}, {"a": "-1e308", "b": "-1e308"},  # sum overflows
+])
+def test_add_rejects_bad_input(client, params):
+    response = client.get("/add", params=params)
+    assert response.status_code == 400
+    assert response.json() == {"error": "a and b must be numbers"}
+
+
+@pytest.mark.parametrize("a, b, result", [("-1.5", "0.25", -1.25), ("-2", "-3", -5), ("2.5", "-0.5", 2)])
+def test_add_accepts_decimals_and_negatives(client, a, b, result):
+    response = client.get("/add", params={"a": a, "b": b})
+    assert response.status_code == 200 and response.json() == {"result": result}
+
+
+def test_calculator_page_has_boxes_button_and_result_line(client):
+    response = client.get("/calculator")
+    assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
+    tags = Tags(response.text).found
+    assert [t.get("type") for t in tags if t["tag"] == "input"] == ["number", "number"]
+    assert [t["text"] for t in tags if t["tag"] == "button"] == ["Add"]
+    assert len([t for t in tags if t.get("id") == "result"]) == 1
+
+
+def test_calculator_page_script_calls_add_and_has_both_messages(client):
+    # Source check only: there is no browser test tool, so the click itself needs a UI check.
+    tags = Tags(client.get("/calculator").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"""fetch\(\s*["'`]add\?""", script)  # relative URL
+    assert "URLSearchParams" in script
+    assert "Result: " in script and "Enter two numbers" in script

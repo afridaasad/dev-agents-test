@@ -1,0 +1,28 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Calculator</title>
+<h1>Calculator</h1>
+<form id="calculator" novalidate>
+  <input name="a" type="number" step="any" placeholder="First number" aria-label="First number">
+  <input name="b" type="number" step="any" placeholder="Second number" aria-label="Second number">
+  <button>Add</button>
+</form>
+<p id="result" role="status"></p>
+<script>
+  const result = document.getElementById("result");
+  const hint ="Enter two numbers";
+  document.getElementById("calculator").onsubmit = async event => {
+    event.preventDefault();
+    const values = Object.fromEntries(new FormData(event.target));
+    // A number box holding text that is not a number has the value "".
+    if (!Object.values(values).every(v => v !== "" && Number.isFinite(Number(v)))) {
+      result.textContent = hint;
+      return;
+    }
+    result.textContent = "";
+    const response = await fetch(`add?${new URLSearchParams(values)}`);
+    if (response.ok) result.textContent = "Result: " + (await response.json()).result;
+    else if (response.status === 400) result.textContent = hint;
+  };
+</script>
