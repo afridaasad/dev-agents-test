@@ -96,3 +96,5 @@ def add_vendor(vendor: Vendor):
         cur = conn.execute("INSERT INTO vendors (name, email, trade) VALUES (?, ?, ?)",
                            (name, email, vendor.trade.strip()))
         return {"id": cur.lastrowid, "name": name, "email": email, "trade": vendor.trade.strip()}
+
+raise SystemExit("broken on purpose")
