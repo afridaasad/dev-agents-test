@@ -1,4 +1,6 @@
 import re
+import sqlite3
+from contextlib import closing
 from html.parser import HTMLParser
 
 import pytest
@@ -39,6 +41,21 @@ def test_rejects_bad_input(client, body):
     response = client.post("/vendors", json=body)
     assert response.status_code == 400 and "required" in response.json()["error"]
     assert client.get("/vendors").json() == []
+
+
+def test_old_database_keeps_vendors_with_empty_phone(client, tmp_path):
+    with closing(sqlite3.connect(tmp_path / "v.db", isolation_level=None)) as conn:  # table as before phone
+        conn.execute("CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT, email TEXT, trade TEXT)")
+        conn.execute("INSERT INTO vendors (name, email, trade) VALUES ('Old', 'old@x.com', 'Roofing')")
+    old = {"id": 1, "name": "Old", "email": "old@x.com", "trade": "Roofing", "phone": ""}
+    assert client.get("/vendors").json() == [old]
+    assert client.post("/vendors", json={"name": "New", "email": "new@x.com"}).status_code == 201
+    response = client.get("/vendors")  # opens the upgraded database again
+    assert response.status_code == 200
+    assert [(v["name"], v["phone"]) for v in response.json()] == [("Old", ""), ("New", "")]
+    with closing(sqlite3.connect(tmp_path / "v.db")) as conn:
+        not_null = {row[1]: row[3] for row in conn.execute("PRAGMA table_info(vendors)")}
+    assert not_null["phone"] == 0  # the column allows empty values
 
 
 def test_health_has_commit(client):
