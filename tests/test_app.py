@@ -98,6 +98,21 @@ def test_multiply_rejects_bad_input(client, params):
     assert response.text == '{"error":"a and b must be numbers"}'
 
 
+def test_vendor_page_shows_total_vendor_count_above_list(client):
+    # T1.1-T1.3. Source check only: page scripts do not run here, so the shown number needs a UI check.
+    html = client.get("/").text
+    tags = Tags(html).found
+    position = next(i for i, t in enumerate(tags) if t.get("id") == "list")
+    count = tags[position - 1]  # directly above the list
+    assert (count["tag"], count.get("id"), count["text"]) == ("p", "count", "")  # empty until loaded
+    load = re.search(r"function load\(\) \{(.*?)^  \}", html, re.DOTALL | re.MULTILINE).group(1)
+    target = r"""document\.getElementById\(\s*["']count["']\s*\)"""
+    declared = re.search(rf"(?:const|let)\s+(\w+)\s*=\s*{target}", html)
+    if declared:
+        target = rf"(?:{target}|\b{declared.group(1)})"
+    assert re.search(target + r"\.textContent\s*=\s*`Total vendors: \$\{vendors\.length\}`", load)
+
+
 def test_calculator_page_has_boxes_button_and_result_line(client):
     response = client.get("/calculator")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
