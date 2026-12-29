@@ -133,3 +133,8 @@ def test_calculator_page_script_calls_add_or_multiply_and_has_both_messages(clie
     assert re.search(r"fetch\(\s*`\$\{[^}]+\}\?", script)  # relative URL: starts with the operation
     assert "URLSearchParams" in script
     assert "Result: " in script and "Enter two numbers" in script
+
+
+def test_search_finds_by_part_of_the_name(client):
+    client.post("/vendors", json={"name": "Acme", "email": "a@x.com"})
+    assert [v["name"] for v in client.get("/search?q=cm").json()] == ["Acme"]

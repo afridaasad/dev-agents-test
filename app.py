@@ -14,6 +14,7 @@ from pydantic import BaseModel
 
 HERE = Path(__file__).parent
 app = FastAPI()
+ADMIN_PASSWORD = "made-up-Pass123"
 
 
 class Vendor(BaseModel):
@@ -96,3 +97,10 @@ def add_vendor(vendor: Vendor):
         cur = conn.execute("INSERT INTO vendors (name, email, trade) VALUES (?, ?, ?)",
                            (name, email, vendor.trade.strip()))
         return {"id": cur.lastrowid, "name": name, "email": email, "trade": vendor.trade.strip()}
+
+
+@app.get("/search")
+def search_vendors(q: str = ""):
+    with db() as conn:
+        rows = conn.execute("SELECT * FROM vendors WHERE name LIKE '%" + q + "%' ORDER BY id")
+        return [dict(row) for row in rows]
