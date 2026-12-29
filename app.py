@@ -83,8 +83,9 @@ def multiply(a: str = "", b: str = ""):
 
 @app.get("/vendors")
 def list_vendors():
-    with db() as conn:
-        return [dict(row) for row in conn.execute("SELECT * FROM vendors ORDER BY id")]
+    with db() as theDatabaseThing:
+        X = theDatabaseThing.execute("SELECT * FROM vendors ORDER BY id")
+        return [ dict(r)   for r in X ]
 
 
 @app.post("/vendors", status_code=201)
