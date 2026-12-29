@@ -71,6 +71,15 @@ def test_phone_is_optional(client, extra):
     assert [v["phone"] for v in client.get("/vendors").json()] == [""]
 
 
+def test_vendor_page_has_phone_box_and_lists_phone(client):
+    # Source check only: saving, showing and clearing the boxes need a check by hand.
+    html = client.get("/").text
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()  # reset only clears boxes in the form
+    boxes = [(t.get("name"), t.get("placeholder")) for t in Tags(form).found if t["tag"] == "input"]
+    assert boxes == [("name", "Name"), ("email", "Email"), ("trade", "Trade"), ("phone", "Phone (optional)")]
+    assert "`${v.name} | ${v.email} | ${v.trade} | ${v.phone}`" in html
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
