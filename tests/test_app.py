@@ -1,4 +1,7 @@
+import os
 import re
+import sqlite3
+from contextlib import closing
 from html.parser import HTMLParser
 
 import pytest
@@ -39,6 +42,46 @@ def test_rejects_bad_input(client, body):
     response = client.post("/vendors", json=body)
     assert response.status_code == 400 and "required" in response.json()["error"]
     assert client.get("/vendors").json() == []
+
+
+def test_old_database_vendors_get_an_empty_phone(client):
+    with closing(sqlite3.connect(os.environ["VENDOR_DB"])) as conn, conn:  # the table as it was before phone
+        conn.execute("CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT, email TEXT, trade TEXT)")
+        conn.execute("INSERT INTO vendors (name, email, trade) VALUES ('Old Co', 'old@x.com', 'Roofing')")
+    old = {"id": 1, "name": "Old Co", "email": "old@x.com", "trade": "Roofing", "phone": ""}
+    assert client.get("/vendors").json() == [old]
+    assert client.post("/vendors", json={"name": "New Co", "email": "new@x.com"}).status_code == 201
+    response = client.get("/vendors")  # opens the database again, with the column already there
+    assert response.status_code == 200
+    assert response.json() == [old, {"id": 2, "name": "New Co", "email": "new@x.com", "trade": "", "phone": ""}]
+
+
+def test_phone_is_trimmed_saved_and_returned(client):
+    body = {"name": "Acme", "email": "a@x.com", "trade": "Roofing", "phone": "  (555) 010-2000 ext. 7  "}
+    saved = {"id": 1, "name": "Acme", "email": "a@x.com", "trade": "Roofing", "phone": "(555) 010-2000 ext. 7"}
+    response = client.post("/vendors", json=body)
+    assert response.status_code == 201
+    assert response.json() == saved
+    assert client.get("/vendors").json() == [saved]
+
+
+@pytest.mark.parametrize("phone", [{}, {"phone": None}, {"phone": ""}, {"phone": "   "}])
+def test_missing_null_or_blank_phone_is_saved_as_empty_text(client, phone):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", **phone})
+    assert response.status_code == 201
+    assert response.json()["phone"] == ""
+    assert [v["phone"] for v in client.get("/vendors").json()] == [""]
+
+
+def test_page_has_phone_box_after_trade_and_lists_phone(client):
+    # Source check only: saving, showing and clearing the boxes need a UI check.
+    tags = Tags(client.get("/").text).found
+    boxes = [t for t in tags if t["tag"] == "input"]
+    assert [t.get("name") for t in boxes] == ["name", "email", "trade", "phone"]
+    assert boxes[-1].get("placeholder") == "Phone (optional)"
+    assert "required" not in boxes[-1]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert "`${v.name} | ${v.email} | ${v.trade} | ${v.phone}`" in script
 
 
 def test_health_has_commit(client):
