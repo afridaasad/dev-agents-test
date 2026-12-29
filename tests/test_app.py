@@ -63,6 +63,15 @@ def test_saves_new_email_as_typed(client):
     assert [v["email"] for v in client.get("/vendors").json()] == ["a@x.com", "New.Person@X.com"]
 
 
+def test_page_shows_server_error_in_alert_line(client):
+    # Source check only: there is no browser test tool, so the message on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    assert [t.get("id") for t in tags if t.get("role") == "alert"] == ["message"]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"""\bmessage\s*=\s*document\.getElementById\(\s*["'`]message["'`]\s*\)""", script)
+    assert re.search(r"\bmessage\.textContent\s*=[^;]*\(\s*await\s+response\.json\(\)\s*\)\.error\b", script)
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
