@@ -57,6 +57,20 @@ def test_existing_vendors_get_an_empty_phone(client):
     assert [(v["name"], v["phone"]) for v in response.json()] == [("Old", ""), ("New", "")]
 
 
+def test_phone_is_trimmed_saved_and_returned(client):
+    body = {"name": "Acme", "email": "a@x.com", "phone": "  555-0100  "}
+    response = client.post("/vendors", json=body)
+    assert response.status_code == 201 and response.json()["phone"] == "555-0100"
+    assert [v["phone"] for v in client.get("/vendors").json()] == ["555-0100"]
+
+
+@pytest.mark.parametrize("extra", [{}, {"phone": None}, {"phone": "   "}])  # missing, null, blank
+def test_phone_is_optional(client, extra):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", **extra})
+    assert response.status_code == 201 and response.json()["phone"] == ""
+    assert [v["phone"] for v in client.get("/vendors").json()] == [""]
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
