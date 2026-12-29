@@ -1,4 +1,7 @@
+import os
 import re
+import sqlite3
+from contextlib import closing
 from html.parser import HTMLParser
 
 import pytest
@@ -39,6 +42,42 @@ def test_rejects_bad_input(client, body):
     response = client.post("/vendors", json=body)
     assert response.status_code == 400 and "required" in response.json()["error"]
     assert client.get("/vendors").json() == []
+
+
+def test_existing_vendors_get_an_empty_phone(client):
+    # A database from before phone numbers: the table has no phone column.
+    with closing(sqlite3.connect(os.environ["VENDOR_DB"], isolation_level=None)) as conn:
+        conn.execute("CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT, email TEXT, trade TEXT)")
+        conn.execute("INSERT INTO vendors (name, email, trade) VALUES ('Old', 'old@x.com', 'Roofing')")
+    old = {"id": 1, "name": "Old", "email": "old@x.com", "trade": "Roofing", "phone": ""}
+    assert client.get("/vendors").json() == [old]
+    assert client.post("/vendors", json={"name": "New", "email": "new@x.com"}).status_code == 201
+    response = client.get("/vendors")  # opens the database again, with the column already there
+    assert response.status_code == 200
+    assert [(v["name"], v["phone"]) for v in response.json()] == [("Old", ""), ("New", "")]
+
+
+def test_phone_is_trimmed_saved_and_returned(client):
+    body = {"name": "Acme", "email": "a@x.com", "phone": "  555-0100  "}
+    response = client.post("/vendors", json=body)
+    assert response.status_code == 201 and response.json()["phone"] == "555-0100"
+    assert [v["phone"] for v in client.get("/vendors").json()] == ["555-0100"]
+
+
+@pytest.mark.parametrize("extra", [{}, {"phone": None}, {"phone": "   "}])  # missing, null, blank
+def test_phone_is_optional(client, extra):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", **extra})
+    assert response.status_code == 201 and response.json()["phone"] == ""
+    assert [v["phone"] for v in client.get("/vendors").json()] == [""]
+
+
+def test_vendor_page_has_phone_box_and_lists_phone(client):
+    # Source check only: saving, showing and clearing the boxes need a check by hand.
+    html = client.get("/").text
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()  # reset only clears boxes in the form
+    boxes = [(t.get("name"), t.get("placeholder")) for t in Tags(form).found if t["tag"] == "input"]
+    assert boxes == [("name", "Name"), ("email", "Email"), ("trade", "Trade"), ("phone", "Phone (optional)")]
+    assert "`${v.name} | ${v.email} | ${v.trade} | ${v.phone}`" in html
 
 
 def test_health_has_commit(client):
