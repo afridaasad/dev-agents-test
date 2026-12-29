@@ -41,6 +41,28 @@ def test_rejects_bad_input(client, body):
     assert client.get("/vendors").json() == []
 
 
+@pytest.mark.parametrize("saved, again", [
+    ("a@x.com", "a@x.com"),
+    ("a@x.com", "A@x.com"),
+    ("A@x.com", "a@x.com"),
+    ("a@x.com", "  A@X.COM  "),  # surrounding spaces
+    ("é@x.com", "É@x.com"),  # capitals outside A-Z
+])
+def test_refuses_email_that_already_exists(client, saved, again):
+    assert client.post("/vendors", json={"name": "Acme", "email": saved}).status_code == 201
+    before = client.get("/vendors").json()
+    response = client.post("/vendors", json={"name": "Other", "email": again})
+    assert response.status_code == 409
+    assert response.json() == {"error": "This email already exists"}
+    assert client.get("/vendors").json() == before
+
+
+def test_saves_new_email_as_typed(client):
+    assert client.post("/vendors", json={"name": "Acme", "email": "a@x.com"}).status_code == 201
+    assert client.post("/vendors", json={"name": "Bolt", "email": "New.Person@X.com"}).status_code == 201
+    assert [v["email"] for v in client.get("/vendors").json()] == ["a@x.com", "New.Person@X.com"]
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
