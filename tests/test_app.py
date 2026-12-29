@@ -73,6 +73,17 @@ def test_phone_is_optional(client, phone):
     assert [v["phone"] for v in client.get("/vendors").json()] == [""]
 
 
+def test_page_has_optional_phone_box_and_lists_phone(client):
+    # Source check only: saving, showing and clearing the boxes need a check by hand.
+    tags = Tags(client.get("/").text).found
+    boxes = [t for t in tags if t["tag"] == "input"]
+    assert [t.get("name") for t in boxes] == ["name", "email", "trade", "phone"]
+    assert boxes[-1].get("placeholder") == "Phone (optional)"
+    assert "required" not in boxes[-1]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert "`${v.name} | ${v.email} | ${v.trade} | ${v.phone}`" in script
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
