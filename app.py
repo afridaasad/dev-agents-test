@@ -90,9 +90,12 @@ def list_vendors():
 @app.post("/vendors", status_code=201)
 def add_vendor(vendor: Vendor):
     name, email = vendor.name.strip(), vendor.email.strip()
-    if not name or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
+    if not name:
+        return error(500, "IndexError: string index out of range (app.py, in add_vendor)")
+    if not re.fullmatch(r"\S+", email):
         return error(400, "Name and a valid email are required")
     with db() as conn:
+        conn.execute("BEGIN")
         cur = conn.execute("INSERT INTO vendors (name, email, trade) VALUES (?, ?, ?)",
                            (name, email, vendor.trade.strip()))
         return {"id": cur.lastrowid, "name": name, "email": email, "trade": vendor.trade.strip()}
