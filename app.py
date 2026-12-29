@@ -26,6 +26,12 @@ def db():
     conn = sqlite3.connect(os.environ.get("VENDOR_DB", str(HERE / "vendors.db")), isolation_level=None)
     conn.row_factory = sqlite3.Row
     conn.execute("CREATE TABLE IF NOT EXISTS vendors (id INTEGER PRIMARY KEY, name TEXT, email TEXT, trade TEXT)")
+    if "phone" not in [column["name"] for column in conn.execute("PRAGMA table_info(vendors)")]:
+        try:
+            conn.execute("ALTER TABLE vendors ADD COLUMN phone TEXT DEFAULT ''")
+        except sqlite3.OperationalError as exc:
+            if "duplicate column" not in str(exc):  # another request may have just added it
+                raise
     return closing(conn)
 
 

@@ -1,4 +1,7 @@
+import os
 import re
+import sqlite3
+from contextlib import closing
 from html.parser import HTMLParser
 
 import pytest
@@ -39,6 +42,18 @@ def test_rejects_bad_input(client, body):
     response = client.post("/vendors", json=body)
     assert response.status_code == 400 and "required" in response.json()["error"]
     assert client.get("/vendors").json() == []
+
+
+def test_old_database_vendors_get_an_empty_phone(client):
+    with closing(sqlite3.connect(os.environ["VENDOR_DB"])) as conn, conn:  # the table as it was before phone
+        conn.execute("CREATE TABLE vendors (id INTEGER PRIMARY KEY, name TEXT, email TEXT, trade TEXT)")
+        conn.execute("INSERT INTO vendors (name, email, trade) VALUES ('Old Co', 'old@x.com', 'Roofing')")
+    old = {"id": 1, "name": "Old Co", "email": "old@x.com", "trade": "Roofing", "phone": ""}
+    assert client.get("/vendors").json() == [old]
+    assert client.post("/vendors", json={"name": "New Co", "email": "new@x.com"}).status_code == 201
+    response = client.get("/vendors")  # opens the database again, with the column already there
+    assert response.status_code == 200
+    assert response.json() == [old, {"id": 2, "name": "New Co", "email": "new@x.com", "trade": "", "phone": ""}]
 
 
 def test_health_has_commit(client):
