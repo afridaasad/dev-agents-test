@@ -18,7 +18,7 @@
     const vendors = await (await fetch("vendors")).json();
     list.replaceChildren(...vendors.map(v => {
       const item = document.createElement("li");
-      item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
+      item.textContent = `${v.name} | ${v.email} | `;
       return item;
     }));
   }
