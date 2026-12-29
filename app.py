@@ -93,6 +93,11 @@ def add_vendor(vendor: Vendor):
     if not name or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return error(400, "Name and a valid email are required")
     with db() as conn:
+        conn.create_function("py_lower", 1, str.lower)  # SQLite's lower() only handles A-Z
+        conn.execute("BEGIN IMMEDIATE")  # no other save can land between the check and the insert
+        if conn.execute("SELECT 1 FROM vendors WHERE py_lower(email) = ?", (email.lower(),)).fetchone():
+            return error(409, "This email already exists")  # closing without a commit rolls back
         cur = conn.execute("INSERT INTO vendors (name, email, trade) VALUES (?, ?, ?)",
                            (name, email, vendor.trade.strip()))
+        conn.execute("COMMIT")
         return {"id": cur.lastrowid, "name": name, "email": email, "trade": vendor.trade.strip()}
