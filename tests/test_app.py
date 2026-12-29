@@ -105,6 +105,13 @@ def test_vendor_page_heading_reads_vendor_directory(client):
     assert [t["text"] for t in tags if t["tag"] == "h1"] == ["Vendor Directory"]
 
 
+def test_vendor_page_tab_reads_vendor_directory(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    tags = Tags(response.text).found
+    assert [t["text"] for t in tags if t["tag"] == "title"] == ["Vendor Directory"]
+
+
 def test_calculator_page_has_boxes_button_and_result_line(client):
     response = client.get("/calculator")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
