@@ -58,6 +58,21 @@ def test_old_database_keeps_vendors_with_empty_phone(client, tmp_path):
     assert not_null["phone"] == 0  # the column allows empty values
 
 
+def test_saves_trimmed_phone(client):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", "phone": "  555-0100 ext 2  "})
+    assert response.status_code == 201
+    assert response.json()["phone"] == "555-0100 ext 2"
+    assert [v["phone"] for v in client.get("/vendors").json()] == ["555-0100 ext 2"]
+
+
+@pytest.mark.parametrize("phone", [{}, {"phone": None}, {"phone": ""}, {"phone": "   "}])
+def test_phone_is_optional(client, phone):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", **phone})
+    assert response.status_code == 201
+    assert response.json()["phone"] == ""
+    assert [v["phone"] for v in client.get("/vendors").json()] == [""]
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
