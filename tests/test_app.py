@@ -41,6 +41,40 @@ def test_rejects_bad_input(client, body):
     assert client.get("/vendors").json() == []
 
 
+@pytest.mark.parametrize("first, second", [
+    ("a@x.com", "a@x.com"),
+    ("a@x.com", "A@X.com"),
+    ("A@X.com", "a@x.com"),
+    ("é@x.com", "É@x.com"),  # SQLite's own lower() would miss this
+    ("a@x.com", "  A@x.com  "),
+    ("  a@x.com  ", "a@x.com"),
+])
+def test_rejects_duplicate_email(client, first, second):
+    assert client.post("/vendors", json={"name": "Acme", "email": first}).status_code == 201
+    saved = client.get("/vendors").json()
+    response = client.post("/vendors", json={"name": "Other", "email": second, "trade": "Roofing"})
+    assert response.status_code == 409
+    assert response.json() == {"error": "This email already exists"}
+    assert client.get("/vendors").json() == saved
+
+
+def test_new_email_still_saves_as_typed(client):
+    assert client.post("/vendors", json={"name": "Acme", "email": "a@x.com"}).status_code == 201
+    response = client.post("/vendors", json={"name": "Beta", "email": "New.Person@X.com"})
+    assert response.status_code == 201 and response.json()["email"] == "New.Person@X.com"
+    assert [v["email"] for v in client.get("/vendors").json()] == ["a@x.com", "New.Person@X.com"]
+
+
+def test_page_shows_server_error_in_alert(client):
+    # Source check only: the message, the list and the boxes need a UI check.
+    tags = Tags(client.get("/").text).found
+    [alert] = [t for t in tags if t.get("role") == "alert"]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    name = re.search(rf"""(\w+)\s*=\s*document\.getElementById\(\s*["'`]{alert["id"]}["'`]\s*\)""", script)
+    assert name
+    assert re.search(rf"\b{name[1]}\.textContent\s*=[^;]*\.json\(\)\)\.error\b", script)
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
