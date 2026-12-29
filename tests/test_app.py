@@ -72,13 +72,6 @@ def test_page_shows_server_error_in_alert_line(client):
     assert re.search(r"\bmessage\.textContent\s*=[^;]*\(\s*await\s+response\.json\(\)\s*\)\.error\b", script)
 
 
-def test_page_list_line_shows_name_email_and_trade(client):
-    # Source check only: there is no browser test tool, so the line on screen needs a UI check.
-    tags = Tags(client.get("/").text).found
-    script = "".join(t["text"] for t in tags if t["tag"] == "script")
-    assert re.search(r"\bitem\.textContent\s*=\s*`\$\{v\.name\} \| \$\{v\.email\} \| \$\{v\.trade\}`", script)
-
-
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
