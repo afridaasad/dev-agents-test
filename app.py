@@ -20,6 +20,7 @@ class Vendor(BaseModel):
     name: str
     email: str
     trade: str = ""
+    phone: str | None = ""
 
 
 def db():
@@ -98,7 +99,8 @@ def add_vendor(vendor: Vendor):
     name, email = vendor.name.strip(), vendor.email.strip()
     if not name or not re.fullmatch(r"[^@\s]+@[^@\s]+\.[^@\s]+", email):
         return error(400, "Name and a valid email are required")
+    trade, phone = vendor.trade.strip(), (vendor.phone or "").strip()
     with db() as conn:
-        cur = conn.execute("INSERT INTO vendors (name, email, trade) VALUES (?, ?, ?)",
-                           (name, email, vendor.trade.strip()))
-        return {"id": cur.lastrowid, "name": name, "email": email, "trade": vendor.trade.strip()}
+        cur = conn.execute("INSERT INTO vendors (name, email, trade, phone) VALUES (?, ?, ?, ?)",
+                           (name, email, trade, phone))
+        return {"id": cur.lastrowid, "name": name, "email": email, "trade": trade, "phone": phone}

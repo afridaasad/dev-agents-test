@@ -56,6 +56,23 @@ def test_old_database_vendors_get_an_empty_phone(client):
     assert response.json() == [old, {"id": 2, "name": "New Co", "email": "new@x.com", "trade": "", "phone": ""}]
 
 
+def test_phone_is_trimmed_saved_and_returned(client):
+    body = {"name": "Acme", "email": "a@x.com", "trade": "Roofing", "phone": "  (555) 010-2000 ext. 7  "}
+    saved = {"id": 1, "name": "Acme", "email": "a@x.com", "trade": "Roofing", "phone": "(555) 010-2000 ext. 7"}
+    response = client.post("/vendors", json=body)
+    assert response.status_code == 201
+    assert response.json() == saved
+    assert client.get("/vendors").json() == [saved]
+
+
+@pytest.mark.parametrize("phone", [{}, {"phone": None}, {"phone": ""}, {"phone": "   "}])
+def test_missing_null_or_blank_phone_is_saved_as_empty_text(client, phone):
+    response = client.post("/vendors", json={"name": "Acme", "email": "a@x.com", **phone})
+    assert response.status_code == 201
+    assert response.json()["phone"] == ""
+    assert [v["phone"] for v in client.get("/vendors").json()] == [""]
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
