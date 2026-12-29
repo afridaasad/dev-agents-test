@@ -10,12 +10,15 @@
   <button>Add vendor</button>
 </form>
 <p id="message" role="alert"></p>
+<p id="count"></p>
 <ul id="list"></ul>
 <script>
   const list = document.getElementById("list");
   const message = document.getElementById("message");
+  const count = document.getElementById("count");
   async function load() {
     const vendors = await (await fetch("vendors")).json();
+    count.textContent = `Total vendors: ${vendors.length}`;
     list.replaceChildren(...vendors.map(v => {
       const item = document.createElement("li");
       item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
