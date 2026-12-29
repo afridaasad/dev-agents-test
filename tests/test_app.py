@@ -41,6 +41,37 @@ def test_rejects_bad_input(client, body):
     assert client.get("/vendors").json() == []
 
 
+@pytest.mark.parametrize("saved, again", [
+    ("a@x.com", "a@x.com"),
+    ("a@x.com", "A@x.com"),
+    ("A@x.com", "a@x.com"),
+    ("a@x.com", "  A@X.COM  "),  # surrounding spaces
+    ("é@x.com", "É@x.com"),  # capitals outside A-Z
+])
+def test_refuses_email_that_already_exists(client, saved, again):
+    assert client.post("/vendors", json={"name": "Acme", "email": saved}).status_code == 201
+    before = client.get("/vendors").json()
+    response = client.post("/vendors", json={"name": "Other", "email": again})
+    assert response.status_code == 409
+    assert response.json() == {"error": "This email already exists"}
+    assert client.get("/vendors").json() == before
+
+
+def test_saves_new_email_as_typed(client):
+    assert client.post("/vendors", json={"name": "Acme", "email": "a@x.com"}).status_code == 201
+    assert client.post("/vendors", json={"name": "Bolt", "email": "New.Person@X.com"}).status_code == 201
+    assert [v["email"] for v in client.get("/vendors").json()] == ["a@x.com", "New.Person@X.com"]
+
+
+def test_page_shows_server_error_in_alert_line(client):
+    # Source check only: there is no browser test tool, so the message on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    assert [t.get("id") for t in tags if t.get("role") == "alert"] == ["message"]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"""\bmessage\s*=\s*document\.getElementById\(\s*["'`]message["'`]\s*\)""", script)
+    assert re.search(r"\bmessage\.textContent\s*=[^;]*\(\s*await\s+response\.json\(\)\s*\)\.error\b", script)
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
