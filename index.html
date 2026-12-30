@@ -15,13 +15,21 @@
 <script>
   const list = document.getElementById("list");
   const message = document.getElementById("message");
-  async function load() {
-    const vendors = await (await fetch("vendors")).json();
-    list.replaceChildren(...vendors.map(v => {
+  const search = document.getElementById("search");
+  let vendors = [];
+  function render() {
+    const text = search.value.trim().toLowerCase();
+    const matches = vendors.filter(v => v.name.toLowerCase().includes(text));
+    list.replaceChildren(...matches.map(v => {
       const item = document.createElement("li");
       item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
       return item;
     }));
+  }
+  search.oninput = render;
+  async function load() {
+    vendors = await (await fetch("vendors")).json();
+    render();
   }
   document.getElementById("add").onsubmit = async event => {
     event.preventDefault();

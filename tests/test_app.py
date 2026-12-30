@@ -65,6 +65,25 @@ def test_vendor_page_has_search_box_above_list(client):
     assert ids.index("add") < ids.index("message") < ids.index("search") < ids.index("list")
 
 
+def test_vendor_page_search_filters_list_by_name_as_you_type(client):
+    # Source check only: what typing actually shows and hides needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # Typing redraws the list from what is already loaded: the handler is render, not load.
+    assert re.search(
+        r"""(?:\boninput\s*=|addEventListener\(\s*["'`]input["'`]\s*,)\s*(?:\(\s*\)\s*=>\s*)?render\b""",
+        script,
+    )
+    # Capitals and outer spaces in the typed text do not matter.
+    assert re.search(r"\.value(?=(?:\.\w+\(\))*\.trim\(\))(?=(?:\.\w+\(\))*\.toLowerCase\(\))", script)
+    # The match is on the lower-cased name and nothing else, so email and trade never match.
+    assert re.search(
+        r"\.filter\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\.name\.toLowerCase\(\)\.includes\(\s*\w+\s*\)\s*\)",
+        script,
+    )
+    assert [t["text"] for t in tags if t["tag"] == "button"] == ["Save supplier"]  # no search button
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
