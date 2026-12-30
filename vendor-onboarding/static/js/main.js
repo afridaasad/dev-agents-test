@@ -2,6 +2,7 @@
 import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
 import { INVITE, clearInvite, loadInvite, setUpInvite } from "./invite.js";
+import { clearPortal, loadPortal, setUpPortal } from "./portal.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
 import { clearVendor, loadVendor, setUpVendors } from "./vendors.js";
 
@@ -9,6 +10,7 @@ const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
 const signedInPages = { dashboard: "Dashboard" };
 const adminPages = { ...signedInPages, vendors: "Vendors", team: "Team" };
+const vendorPages = { portal: "Your company" };
 const LINK = "set-password/"; // followed by the token; open to anyone, signed in or not
 const roles = { admin: "Admin", reviewer: "Reviewer", vendor: "Vendor" };
 let user = null;
@@ -29,7 +31,7 @@ function setMenu(open) {
 function route(moveFocus) {
   if (!ready) return;
   let pages = signedOutPages;
-  if (user) pages = user.role === "admin" ? adminPages : signedInPages;
+  if (user) pages = { admin: adminPages, vendor: vendorPages }[user.role] || signedInPages;
   let name = location.hash.replace("#/", "");
   const usingInvite = name.startsWith(INVITE);
   const usingLink = usingInvite || name.startsWith(LINK);
@@ -67,7 +69,9 @@ function route(moveFocus) {
   clearTeam();
   clearVendor();
   clearInvite();
+  clearPortal();
   if (usingInvite) loadInvite();
+  if (name === "portal") loadPortal();
   if (name === "team") loadTeam();
   if (vendorId) loadVendor(vendorId);
 }
@@ -152,6 +156,7 @@ const pageHandlers = {
 };
 setUpTeam(pageHandlers);
 setUpVendors(pageHandlers);
+setUpPortal(pageHandlers);
 setUpInvite(() => changeUser(null, "Your password is saved. Sign in with your email and new password."));
 
 /* A different email or password may belong to different companies. */

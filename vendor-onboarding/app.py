@@ -36,6 +36,7 @@ app.include_router(auth.router)
 app.include_router(team.router)
 app.include_router(vendors.router)
 app.include_router(portal.router)
+app.include_router(portal.profile_router)
 
 
 @app.middleware("http")

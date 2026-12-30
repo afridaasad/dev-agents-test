@@ -5,13 +5,16 @@ export function showErrors(form, message, fields = {}) {
   box.textContent = message;
   box.hidden = !message;
   let first;
-  for (const input of form.querySelectorAll("input[aria-describedby], select[aria-describedby]")) {
+  // A fieldset is a group of checkboxes that shares one error.
+  const described = "input[aria-describedby], select[aria-describedby], textarea[aria-describedby],"
+    + " fieldset[aria-describedby]";
+  for (const input of form.querySelectorAll(described)) {
     const text = fields[input.name] || "";
     document.getElementById(input.id + "-error").textContent = text;
     input.setAttribute("aria-invalid", text ? "true" : "false");
     if (text && !first) first = input;
   }
-  if (first) first.focus();
+  if (first) (first.querySelector("input") || first).focus();
 }
 
 export function onSubmit(form, send) {

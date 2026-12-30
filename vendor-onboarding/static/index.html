@@ -21,6 +21,7 @@
           <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
           <a href="#/vendors" data-nav="vendors" hidden>Vendors</a>
           <a href="#/team" data-nav="team" hidden>Team</a>
+          <a href="#/portal" data-nav="portal" hidden>Your company</a>
         </nav>
         <div class="account">
           <p id="account-name" class="account-name"></p>
@@ -236,6 +237,60 @@
             <h2>Remove vendor</h2>
             <p>The vendor can no longer sign in. Its records are kept.</p>
             <button type="button" id="vendor-remove" class="button danger">Remove vendor</button>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-portal" class="page" hidden>
+        <h1 tabindex="-1">Your company</h1>
+
+        <div id="portal-loading" class="loading" role="status" hidden>Loading your details…</div>
+        <div id="portal-error" class="error" role="alert" hidden>
+          <p id="portal-error-text"></p>
+          <button type="button" id="portal-retry" class="button">Try again</button>
+        </div>
+
+        <div id="portal-details" hidden>
+          <div class="card">
+            <p id="portal-intro"></p>
+            <dl id="portal-known" class="known"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Complete your profile</h2>
+            <p>Fill in what you have now and save. You can sign in again later to finish.</p>
+            <form id="profile-form" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="profile-address">Address</label>
+                <textarea id="profile-address" name="address" rows="3" autocomplete="street-address" aria-describedby="profile-address-error"></textarea>
+                <p id="profile-address-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="profile-tax-id">Tax ID</label>
+                <input id="profile-tax-id" name="tax_id" type="text" autocomplete="off" aria-describedby="profile-tax-id-error">
+                <p id="profile-tax-id-error" class="field-error"></p>
+              </div>
+              <fieldset id="profile-trades" name="trades" class="field" aria-describedby="profile-trades-error">
+                <legend>Trades</legend>
+                <div class="check"><input id="profile-trade-carpentry" name="trades" type="checkbox" value="Carpentry"><label for="profile-trade-carpentry">Carpentry</label></div>
+                <div class="check"><input id="profile-trade-concrete" name="trades" type="checkbox" value="Concrete"><label for="profile-trade-concrete">Concrete</label></div>
+                <div class="check"><input id="profile-trade-drywall" name="trades" type="checkbox" value="Drywall"><label for="profile-trade-drywall">Drywall</label></div>
+                <div class="check"><input id="profile-trade-electrical" name="trades" type="checkbox" value="Electrical"><label for="profile-trade-electrical">Electrical</label></div>
+                <div class="check"><input id="profile-trade-excavation" name="trades" type="checkbox" value="Excavation"><label for="profile-trade-excavation">Excavation</label></div>
+                <div class="check"><input id="profile-trade-flooring" name="trades" type="checkbox" value="Flooring"><label for="profile-trade-flooring">Flooring</label></div>
+                <div class="check"><input id="profile-trade-hvac" name="trades" type="checkbox" value="HVAC"><label for="profile-trade-hvac">HVAC</label></div>
+                <div class="check"><input id="profile-trade-landscaping" name="trades" type="checkbox" value="Landscaping"><label for="profile-trade-landscaping">Landscaping</label></div>
+                <div class="check"><input id="profile-trade-masonry" name="trades" type="checkbox" value="Masonry"><label for="profile-trade-masonry">Masonry</label></div>
+                <div class="check"><input id="profile-trade-painting" name="trades" type="checkbox" value="Painting"><label for="profile-trade-painting">Painting</label></div>
+                <div class="check"><input id="profile-trade-plumbing" name="trades" type="checkbox" value="Plumbing"><label for="profile-trade-plumbing">Plumbing</label></div>
+                <div class="check"><input id="profile-trade-roofing" name="trades" type="checkbox" value="Roofing"><label for="profile-trade-roofing">Roofing</label></div>
+                <div class="check"><input id="profile-trade-steel" name="trades" type="checkbox" value="Steel"><label for="profile-trade-steel">Steel</label></div>
+                <div class="check"><input id="profile-trade-other" name="trades" type="checkbox" value="Other"><label for="profile-trade-other">Other</label></div>
+                <p id="profile-trades-error" class="field-error"></p>
+              </fieldset>
+              <button type="submit" class="button">Save profile</button>
+            </form>
           </div>
         </div>
       </section>

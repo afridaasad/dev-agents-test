@@ -1,11 +1,11 @@
 # Vendor Onboarding: how to use it
 
 The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
-a vendor, invite links, the Team page and password links.
+a vendor, invite links, the vendor's profile, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
-`#/dashboard`.
+`#/dashboard` (vendors on `#/portal`).
 
 - **Sign in** (`#/signin`): fields "Email", "Password"; button "Sign in"; link "Create a company account". If the
   password fits accounts in more than one company, a "Company" choice appears: pick one and press "Sign in" again.
@@ -23,6 +23,9 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Your invite** (the invite link, `#/invite/<token>`): says who is invited and which email they sign in with. Field
   "Choose a password", button "Set password"; link "Go to sign in". Afterwards you are signed out, on the sign-in page.
   A link that is used, older than 7 days, replaced or of a removed vendor shows a message instead of the form.
+- **Your company** (`#/portal`, vendors only): shows the details the company entered (read-only), then "Complete your
+  profile" with "Address", "Tax ID", a "Trades" group of checkboxes (the same fixed list) and the button "Save profile".
+  Any part may be left empty, saved and finished at a later sign-in. A message confirms the save.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -30,14 +33,14 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
   Afterwards you are signed out and sign in with the new password.
 
-When signed in, a side menu shows "Dashboard", "Vendors" and "Team" (Admins only), your name, role and company, and a "Sign out" button. On a narrow
+When signed in, a side menu shows "Dashboard", "Vendors" and "Team" (Admins only) or, for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
 test companies apart. For a Reviewer, add one on the Team page and open the password link. Add vendors on the Vendors
 page or with `POST api/vendors`. For a vendor login, create an invite link on the vendor's page, open it and set a
-password. A signed-in vendor sees only the empty Dashboard for now.
+password. A signed-in vendor sees only the "Your company" page.
 
 The last Admin who has a password cannot be removed or made a Reviewer. There is no "forgot password" for someone
 signed out: an Admin creates the link, so a company's only Admin cannot recover a forgotten password.
@@ -137,6 +140,18 @@ A vendor that is removed, unknown or of another company gives 404 `{"error": "..
   that email and password; this browser is signed out. 400 with `fields.password` if the password is not 8 to 200
   characters (the link is not used up).
 - Both give 400 `{"error": "..."}` for a link that is unknown, used, older than 7 days, replaced or of a removed vendor.
+
+### Vendor profile (vendor logins only; an Admin or Reviewer gets 403)
+It is always the signed-in vendor's own record; no id is sent.
+
+`<profile>` is `{"company": "Acme Build", "company_name": "Pipes Ltd", "contact_name": "Vic Vendor",
+"email": "vic@example.test", "phone": "+1 555 0100", "trade": "Plumbing", "address": "", "tax_id": "", "trades": []}`.
+
+- GET api/portal/profile: 200 `{"profile": <profile>}`
+- POST api/portal/profile with `{"address": "12 Main St", "tax_id": "12-3456789", "trades": ["Plumbing"]}`: 200
+  `{"profile": <profile>}`. Send all three: one left out is saved as empty. Address has up to 500 characters and may
+  have line breaks; tax ID up to 50 on one line; trades come from the list above. 400 with `fields` otherwise, and
+  nothing is saved. What changed (not the values) is recorded in the history.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

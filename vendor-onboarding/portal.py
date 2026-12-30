@@ -1,5 +1,5 @@
-"""The vendor's side. So far: opening an invite link and setting a password with it."""
-from fastapi import APIRouter, Request, Response
+"""The vendor's side: setting a password from an invite link, and the vendor's own profile."""
+from fastapi import APIRouter, Depends, Request, Response
 from pydantic import BaseModel
 
 import auth
@@ -7,6 +7,7 @@ import db
 import vendors
 
 router = APIRouter(prefix="/api/invite")
+profile_router = APIRouter(prefix="/api/portal")
 
 # An invite that can still be used. Making a new link deletes the earlier one, so that one is not found.
 USABLE = ("l.token_hash = %s AND l.kind = 'invite' AND l.used_at IS NULL AND l.expires_at > now()"
@@ -70,3 +71,59 @@ def accept_invite(details: AcceptInvite, request: Request, response: Response):
                      (auth.hash_token(request.cookies.get(auth.COOKIE, "")),))
     response.delete_cookie(auth.COOKIE, path="/")
     return {}
+
+
+# What the vendor fills in, with the name each part has in the history.
+FILLED_IN = {"address": "address", "tax_id": "tax ID", "trades": "trades"}
+
+
+class Profile(BaseModel):
+    address: str = ""
+    tax_id: str = ""
+    trades: list[str] = []
+
+
+def _own_record(conn, user, lock=False):
+    """The signed-in vendor's record, found from their login and never from the request."""
+    vendor = conn.execute(
+        "SELECT v.company_name, v.contact_name, v.email, v.phone, v.trade, v.address, v.tax_id, v.trades,"
+        " c.name AS company FROM vendors v JOIN companies c ON c.id = v.company_id"
+        " WHERE v.id = %s AND v.company_id = %s AND v.removed_at IS NULL" + (" FOR UPDATE OF v" if lock else ""),
+        (user["vendor_id"], user["company_id"])).fetchone()
+    if not vendor:
+        raise auth.Refused(404, "Your company's details were not found. Ask the company that invited you.")
+    return vendor
+
+
+def _checked_profile(details):
+    """The tidied values, or a refusal that marks every bad field. Any part may be left empty."""
+    address = details.address.replace("\r\n", "\n").strip()
+    tax_id = details.tax_id.strip()
+    auth.refuse_bad_fields({
+        "address": None if len(address) <= 500 and address.replace("\n", "").isprintable()
+        else "Enter the address as plain text, up to 500 characters.",
+        "tax_id": None if len(tax_id) <= 50 and tax_id.isprintable()
+        else "Enter the tax ID on one line, up to 50 characters.",
+        "trades": None if set(details.trades) <= set(vendors.TRADES) else "Choose trades from the list.",
+    })
+    return {"address": address, "tax_id": tax_id,
+            "trades": [trade for trade in vendors.TRADES if trade in details.trades]}
+
+
+@profile_router.get("/profile")
+def view_profile(user=Depends(auth.require("vendor"))):
+    with db.connect() as conn:
+        return {"profile": _own_record(conn, user)}
+
+
+@profile_router.post("/profile")
+def save_profile(details: Profile, user=Depends(auth.require("vendor"))):
+    profile = _checked_profile(details)
+    with db.connect() as conn:
+        old = _own_record(conn, user, lock=True)
+        changed = [label for field, label in FILLED_IN.items() if profile[field] != old[field]]
+        if changed:
+            conn.execute("UPDATE vendors SET address = %(address)s, tax_id = %(tax_id)s, trades = %(trades)s"
+                         " WHERE id = %(id)s", {**profile, "id": user["vendor_id"]})
+            vendors.record(conn, user, user["vendor_id"], "Changed: " + ", ".join(changed))
+    return {"profile": {**old, **profile}}
