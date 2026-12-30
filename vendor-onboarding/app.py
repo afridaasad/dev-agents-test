@@ -11,6 +11,7 @@ from fastapi.staticfiles import StaticFiles
 import auth
 import db
 import team
+import vendors
 
 HERE = Path(__file__).parent
 log = logging.getLogger("vendor_onboarding")
@@ -32,6 +33,7 @@ def error(status, message):
 
 app.include_router(auth.router)
 app.include_router(team.router)
+app.include_router(vendors.router)
 
 
 @app.middleware("http")

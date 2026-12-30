@@ -2,11 +2,12 @@
 import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
+import { setUpVendors } from "./vendors.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
 const signedInPages = { dashboard: "Dashboard" };
-const adminPages = { ...signedInPages, team: "Team" };
+const adminPages = { ...signedInPages, vendors: "Vendors", team: "Team" };
 const LINK = "set-password/"; // followed by the token; open to anyone, signed in or not
 const roles = { admin: "Admin", reviewer: "Reviewer", vendor: "Vendor" };
 let user = null;
@@ -40,7 +41,9 @@ function route(moveFocus) {
     view.hidden = view.id !== "view-" + name;
   });
   byId("sidebar").hidden = !user || usingLink;
-  document.querySelector('[data-nav="team"]').hidden = user?.role !== "admin";
+  document.querySelectorAll("[data-nav]").forEach((link) => {
+    link.hidden = !Object.hasOwn(pages, link.dataset.nav);
+  });
   if (user) {
     byId("account-name").textContent = user.name;
     byId("account-detail").textContent = roles[user.role] + ", " + user.company.name;
@@ -123,12 +126,14 @@ onSubmit(byId("set-password-form"), async (details) => {
   changeUser(null, "Your password is saved. Sign in with it.");
 });
 
-setUpTeam({
+const pageHandlers = {
   currentUser: () => user,
   refreshUser,
   signedOut: (notice) => changeUser(null, notice),
   notify: (notice) => { byId("notice").textContent = notice; },
-});
+};
+setUpTeam(pageHandlers);
+setUpVendors(pageHandlers);
 
 /* A different email or password may belong to different companies. */
 ["signin-email", "signin-password"].forEach((id) => {

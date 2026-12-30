@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, the Team page and password
-links.
+The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding a vendor, the Team
+page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -12,6 +12,9 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Create a company account** (`#/signup`): fields "Company name", "Your name", "Email", "Password"; button
   "Create account"; link "Sign in".
 - **Dashboard** (`#/dashboard`): for now only an empty-state message.
+- **Vendors** (`#/vendors`, Admins only for now): "Add a vendor" has "Company name", "Contact name", "Email", "Phone",
+  "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added. There is no vendor list
+  or vendor page yet, so neither added vendors nor the change history can be seen on screen.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -19,13 +22,13 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
   Afterwards you are signed out and sign in with the new password.
 
-When signed in, a side menu shows "Dashboard", "Team" (Admins only), your name, role and company, and a "Sign out" button. On a narrow
+When signed in, a side menu shows "Dashboard", "Vendors" and "Team" (Admins only), your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
-test companies apart. For a Reviewer, add one on the Team page and open the password link. There is no way yet to add
-Vendors.
+test companies apart. For a Reviewer, add one on the Team page and open the password link. Add vendors on the Vendors
+page or with `POST api/vendors`. Vendors cannot be invited or sign in yet.
 
 The last Admin who has a password cannot be removed or made a Reviewer. There is no "forgot password" for someone
 signed out: an Admin creates the link, so a company's only Admin cannot recover a forgotten password.
@@ -90,6 +93,19 @@ No login needed. Request: `{"token": "<the part of the link after #/set-password
 - POST api/team/{id}/reset-link with `{}`: 200 `{"link": "<link>"}`
 
 An id that is not on your company's team gives 404. Taking away the last Admin gives 409. All have `{"error": "..."}`.
+
+### POST api/vendors (Admins only; a Reviewer or vendor gets 403)
+Request: `{"company_name": "Pipes Ltd", "contact_name": "Vic Vendor", "email": "vic@example.test", "phone": "+1 555 0100", "trade": "Plumbing"}`
+
+`trade` is one of: Carpentry, Concrete, Drywall, Electrical, Excavation, Flooring, HVAC, Landscaping, Masonry,
+Painting, Plumbing, Roofing, Steel, Other.
+
+- 201 `{"vendor": {"id": 3, ...the five details}}`. Spaces around the details are removed. The change history records
+  who added the vendor and when.
+- 400 `{"error": "Check the marked fields and try again.", "fields": {"trade": "..."}}`. All five are required; names
+  and phone have up to 200 characters.
+- 409 `{"error": "...", "fields": {"email": "..."}}` your company already has a vendor with this email (capitals are
+  ignored). Another company may use the same email.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

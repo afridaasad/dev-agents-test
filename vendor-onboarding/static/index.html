@@ -19,6 +19,7 @@
       <div id="menu" class="menu">
         <nav aria-label="Main">
           <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+          <a href="#/vendors" data-nav="vendors" hidden>Vendors</a>
           <a href="#/team" data-nav="team" hidden>Team</a>
         </nav>
         <div class="account">
@@ -96,7 +97,61 @@
         <h1 tabindex="-1">Dashboard</h1>
         <div class="card empty">
           <p><strong>There is nothing to show yet.</strong></p>
-          <p>Your account is ready. Adding vendors is not available yet.</p>
+          <p>Your account is ready. An Admin can add vendors on the Vendors page.</p>
+        </div>
+      </section>
+
+      <section id="view-vendors" class="page" hidden>
+        <h1 tabindex="-1">Vendors</h1>
+        <p class="card empty">Add a vendor with the form below. The list of vendors is not available yet.</p>
+
+        <div class="card">
+          <h2>Add a vendor</h2>
+          <form id="vendor-form" novalidate>
+            <p class="error form-error" role="alert" hidden></p>
+            <div class="field">
+              <label for="vendor-company">Company name</label>
+              <input id="vendor-company" name="company_name" type="text" autocomplete="off" aria-describedby="vendor-company-error">
+              <p id="vendor-company-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-contact">Contact name</label>
+              <input id="vendor-contact" name="contact_name" type="text" autocomplete="off" aria-describedby="vendor-contact-error">
+              <p id="vendor-contact-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-email">Email</label>
+              <input id="vendor-email" name="email" type="email" autocomplete="off" aria-describedby="vendor-email-error">
+              <p id="vendor-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-phone">Phone</label>
+              <input id="vendor-phone" name="phone" type="tel" autocomplete="off" aria-describedby="vendor-phone-error">
+              <p id="vendor-phone-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-trade">Trade</label>
+              <select id="vendor-trade" name="trade" aria-describedby="vendor-trade-error">
+                <option value="">Choose a trade</option>
+                <option value="Carpentry">Carpentry</option>
+                <option value="Concrete">Concrete</option>
+                <option value="Drywall">Drywall</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Excavation">Excavation</option>
+                <option value="Flooring">Flooring</option>
+                <option value="HVAC">HVAC</option>
+                <option value="Landscaping">Landscaping</option>
+                <option value="Masonry">Masonry</option>
+                <option value="Painting">Painting</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Roofing">Roofing</option>
+                <option value="Steel">Steel</option>
+                <option value="Other">Other</option>
+              </select>
+              <p id="vendor-trade-error" class="field-error"></p>
+            </div>
+            <button type="submit" class="button">Add vendor</button>
+          </form>
         </div>
       </section>
 
