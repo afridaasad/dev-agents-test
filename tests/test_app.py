@@ -41,12 +41,12 @@ def test_rejects_bad_input(client, body):
     assert client.get("/vendors").json() == []
 
 
-def test_vendor_page_button_reads_save_supplier(client):
+def test_vendor_page_button_reads_add_vendor(client):
     response = client.get("/")
     assert response.status_code == 200
     form = re.search(r"<form\b.*?</form>", response.text, re.DOTALL).group()
     buttons = [t for t in Tags(form).found if t["tag"] == "button"]
-    assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Save supplier", "submit")]
+    assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Add vendor", "submit")]
 
 
 def test_health_has_commit(client):
