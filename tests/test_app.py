@@ -96,6 +96,31 @@ def test_vendor_page_cleared_search_redraws_all_loaded_vendors(client):
     assert shown and re.search(rf"list\.replaceChildren\(\s*\.\.\.{shown[1]}\.map\(", script)
 
 
+def test_vendor_page_says_when_no_vendor_matches(client):
+    # Source check only: when the message appears and disappears, and that it stays away
+    # until the vendors have loaded, need a UI check.
+    tags = Tags(client.get("/").text).found
+    lines = [t for t in tags if t.get("id") == "none"]
+    # An empty status line, so a screen reader is told when the message appears.
+    assert [(t["tag"], t.get("role"), t["text"]) for t in lines] == [("p", "status", "")]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    line = re.search(r"""\b(\w+)\s*=\s*document\.getElementById\(\s*["']none["']\s*\)""", script)
+    typed = re.search(r"\b(\w+)\s*=\s*search\.value\b", script)
+    shown = re.search(r"\b(\w+)\s*=\s*vendors\.filter\(", script)
+    assert line and typed and shown
+    # Each redraw either writes the message or empties the line.
+    message = re.search(
+        rf"""\b{line[1]}\.textContent\s*=\s*([^;?]+?)\s*\?\s*(["'`])No vendors found\2\s*:\s*(["'`])\3""",
+        script,
+    )
+    assert message
+    condition = message[1]
+    # Only with some trimmed text AND nothing to show: not for a match, nor for an empty box.
+    assert re.search(rf"\b{typed[1]}\b", condition)
+    assert re.search(rf"!\s*{shown[1]}\.length\b|\b{shown[1]}\.length\s*={{2,3}}\s*0\b", condition)
+    assert "&&" in condition and "||" not in condition
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
