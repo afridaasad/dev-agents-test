@@ -215,6 +215,7 @@ h2 { font-size: var(--normal); margin: 0 0 var(--gap-3); }
 @media (max-width: 45rem) {
   .layout { flex-direction: column; }
   .content { padding: var(--gap-3); }
+  .card { padding: var(--gap-3); }
   .sidebar { width: 100%; padding: var(--gap-3); }
   .sidebar-top { display: flex; align-items: center; justify-content: space-between; }
   .menu-button { display: inline-block; }

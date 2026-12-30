@@ -191,6 +191,10 @@ byId("signout-button").addEventListener("click", async (event) => {
 
 byId("menu-button").addEventListener("click", () => setMenu(!byId("menu").classList.contains("open")));
 byId("retry-button").addEventListener("click", start);
+/* "Try again" disappears once pressed, so the focus goes to the page's heading instead of being lost. */
+document.querySelectorAll("section button[id$=-retry]").forEach((button) => {
+  button.addEventListener("click", () => button.closest("section").querySelector("h1").focus());
+});
 byId("skip").addEventListener("click", (event) => {
   event.preventDefault();
   byId("main").focus();

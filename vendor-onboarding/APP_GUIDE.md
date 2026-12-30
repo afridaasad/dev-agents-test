@@ -1,7 +1,8 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are sign-in, sign-up, the Dashboard, the vendor list, adding,
-editing and removing a vendor, invite links, the vendor's profile and document uploads, the Review queue, the Team page and password links.
+A construction company invites subcontractors, collects their details and documents, reviews them and sees who is
+cleared to work. It has sign-up and sign-in, the Dashboard, the vendor list and each vendor's page, invite links, the
+vendor's own page, the Review queue, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -57,11 +58,21 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
   password link", shows a "Password link" box with a "Copy link" button. No email is sent.
 - **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
-  Afterwards you are signed out and sign in with the new password.
+  Afterwards you are signed out and sign in with the new password. The link "Back to the app" leaves without saving.
 
 When signed in, a side menu shows "Dashboard", "Vendors", "Review queue" and "Team" (Admins only) or,
 for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
+
+### Loading, errors and confirmations
+A page that fetches something shows a loading line while it waits. If that fails it shows a plain message with a
+"Try again" button (an invite link that can never work has no button). Saving, adding, removing, uploading, deciding
+and creating a link are confirmed by a message at the top of the page or, for "Copy link", beside the button.
+
+### Keyboard and phone
+Tab moves through links, buttons and fields in reading order, and the focused one is outlined. The first Tab after
+opening the app reaches "Skip to content". Enter sends a form; Space ticks a checkbox. Opening another page moves the
+focus to its heading. On a narrow screen the side menu is above the page, behind "Menu".
 
 ## Vendor status
 Worked out from what is saved; nobody can type or change it. The first that fits wins:

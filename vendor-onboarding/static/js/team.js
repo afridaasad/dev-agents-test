@@ -115,6 +115,7 @@ function row(person) {
   const reset = button("Reset password link", "secondary", async () => {
     const { link } = await api(`team/${person.id}/reset-link`, {});
     showLink(link, person);
+    app.notify("The password link for " + person.name + " is ready.");
   });
   const remove = button("Remove", "danger", async () => {
     const question = "Remove " + person.name + " (" + person.email + ") from the team? They will be signed out.";
