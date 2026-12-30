@@ -7,6 +7,7 @@ from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+import auth
 import db
 
 HERE = Path(__file__).parent
@@ -25,6 +26,23 @@ app = FastAPI(lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None
 
 def error(status, message):
     return JSONResponse({"error": message}, status_code=status)
+
+
+app.include_router(auth.router)
+
+
+@app.middleware("http")
+async def refuse_forged_writes(request: Request, call_next):
+    # Another site cannot add this header to a request, so it cannot act as the signed-in person.
+    if (request.method not in ("GET", "HEAD", "OPTIONS") and request.url.path.startswith("/api/")
+            and request.headers.get("x-requested-with") != "vendor-onboarding"):
+        return error(403, "This request could not be accepted. Reload the page and try again.")
+    return await call_next(request)
+
+
+@app.exception_handler(auth.Refused)
+async def refused(request: Request, exc):
+    return JSONResponse(exc.body, status_code=exc.status)
 
 
 @app.exception_handler(RequestValidationError)
