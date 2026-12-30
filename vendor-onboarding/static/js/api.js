@@ -10,20 +10,33 @@ export async function api(path, body) {
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);
   }
-  let response;
+  const response = await request(path, options);
+  const data = await bodyOf(response, "json");
+  if (!response.ok) throw failure(response.status, data);
+  return data;
+}
+
+/* A file to save. A refusal is reported the same way as for any other call. */
+export async function download(path) {
+  const response = await request(path);
+  if (!response.ok) throw failure(response.status, await bodyOf(response, "json"));
+  return bodyOf(response, "blob");
+}
+
+async function request(path, options) {
   try {
-    response = await fetch("api/" + path, options);
+    return await fetch("api/" + path, options);
   } catch (cause) {
     throw failure(0, { error: "Could not reach the app. Check your connection and try again." }, cause);
   }
-  let data;
+}
+
+async function bodyOf(response, kind) {
   try {
-    data = await response.json();
+    return await response[kind]();
   } catch (cause) {
     throw failure(response.status, {}, cause);
   }
-  if (!response.ok) throw failure(response.status, data);
-  return data;
 }
 
 function failure(status, data, cause) {

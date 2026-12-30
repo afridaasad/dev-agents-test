@@ -174,9 +174,11 @@
             <div class="actions">
               <button type="submit" class="button">Show vendors</button>
               <button type="button" id="filter-clear" class="button secondary">Clear</button>
+              <button type="button" id="vendor-export" class="button secondary">Export to CSV</button>
             </div>
             <p class="error form-error" role="alert" hidden></p>
           </form>
+          <div id="vendor-export-error" class="error" role="alert" hidden></div>
 
           <div id="vendor-list-loading" class="loading" role="status" hidden>Loading the vendors…</div>
           <div id="vendor-list-error" class="error" role="alert" hidden>

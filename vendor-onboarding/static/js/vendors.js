@@ -1,5 +1,5 @@
 /* The list of vendors, adding one, and the page of one vendor: what is known about them, editing and removing. */
-import { api } from "./api.js";
+import { api, download } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
 import { decisionLabel } from "./portal.js";
 
@@ -19,7 +19,8 @@ export function clearVendorList() {
   listLatest += 1;
   byId("vendor-list").replaceChildren();
   byId("vendor-count").textContent = "";
-  for (const id of ["vendor-list-loading", "vendor-list-error", "vendor-list-empty", "vendor-pages"]) {
+  for (const id of ["vendor-list-loading", "vendor-list-error", "vendor-list-empty", "vendor-pages",
+    "vendor-export-error"]) {
     byId(id).hidden = true;
   }
 }
@@ -87,6 +88,32 @@ function turnPage(step) {
   page += step;
   byId("vendor-list-title").focus();
   loadVendorList();
+}
+
+/* Saves every vendor that fits the search and filters of the list on screen, not only the page shown. */
+async function exportList(event) {
+  const button = event.currentTarget;
+  const user = app.currentUser();
+  button.disabled = true;
+  byId("vendor-export-error").hidden = true;
+  app.notify("");
+  try {
+    const file = await download("vendors/export.csv?" + new URLSearchParams(filters));
+    if (app.currentUser() !== user) return; // signed out while waiting
+    const link = document.createElement("a");
+    link.href = URL.createObjectURL(file);
+    link.download = "vendors.csv";
+    link.click();
+    // Not at once: some browsers are still reading the file.
+    setTimeout(() => URL.revokeObjectURL(link.href), 60000);
+    app.notify("The CSV file is ready. Look for vendors.csv in your downloads.");
+  } catch (error) {
+    if (app.currentUser() !== user || (await handled(error))) return;
+    byId("vendor-export-error").textContent = error.message;
+    byId("vendor-export-error").hidden = false;
+  } finally {
+    button.disabled = false;
+  }
 }
 
 export function clearVendor() {
@@ -265,6 +292,7 @@ export function setUpVendors(handlers) {
     filterForm.reset();
     loadVendorList();
   });
+  byId("vendor-export").addEventListener("click", exportList);
   byId("vendor-previous").addEventListener("click", () => turnPage(-1));
   byId("vendor-next").addEventListener("click", () => turnPage(1));
   byId("vendor-list-retry").addEventListener("click", loadVendorList);

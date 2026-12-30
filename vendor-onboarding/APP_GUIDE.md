@@ -16,7 +16,8 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   link to its page), a status label, contact name, email, phone, trades and the insurance expiry date if there is one.
   Above it: "Search by name" (part of the company or contact name), "Status", "Trade", "Insurance expiry" ("Any date" or
   "Expiring in 30 days"), "Sort by" and "Order", applied with the button "Show vendors" (or Enter); "Clear" resets them.
-  "Previous" and "Next" appear when there is more than one page. Admins also get "Add a vendor" below the list (the
+  "Previous" and "Next" appear when there is more than one page. "Export to CSV" downloads `vendors.csv` with every
+  vendor that fits the search and filters last applied, on all pages. Admins also get "Add a vendor" below the list (the
   button "Add a vendor" at the top jumps to it), with "Company name", "Contact name", "Email", "Phone", "Trade" (a fixed
   list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or remove <company name>"
   opens its page.
@@ -152,6 +153,15 @@ that counts expires from today to 30 days ahead, in UTC), `sort` (`company_name`
 "phone": "+1 555 0100", "trade": "Plumbing", "trades": [], "status": "Invited", "expires_on": null}], "total": 1,
 "page": 1, "pages": 1}`. 25 vendors to a page. `expires_on` is that of the newest insurance certificate that was not
 rejected; vendors without one come last when sorting by it. A value that is not allowed gives 400 `{"error": "..."}`.
+
+### GET api/vendors/export.csv (Admin or Reviewer; a vendor gets 403, signed out 401)
+Query: `search`, `status`, `trade`, `expiring`, `sort` and `order`, as for the list. There are no pages.
+
+200: a CSV file (`vendors.csv`, UTF-8 with a byte order mark). The first row is `Company name, Contact name, Email,
+Phone, Main trade, Trades, Address, Status, Insurance expiry date`, then one row for each vendor that fits, in the
+list's order. The tax ID is not included. A value starting with `=`, `+`, `-`, `@`, a tab or a line break has an
+apostrophe put in front, so a spreadsheet does not run it as a formula (this includes phone numbers such as
+`'+1 555 0100`). A value that is not allowed gives 400 `{"error": "..."}`.
 
 ### POST api/vendors (Admins only; a Reviewer or vendor gets 403)
 Request: `{"company_name": "Pipes Ltd", "contact_name": "Vic Vendor", "email": "vic@example.test", "phone": "+1 555 0100", "trade": "Plumbing"}`

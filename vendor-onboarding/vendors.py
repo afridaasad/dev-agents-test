@@ -1,9 +1,11 @@
 """Vendors of a company, and the record of every change to them."""
+import csv
+import io
 import secrets
 from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Response
 from pydantic import BaseModel
 
 import auth
@@ -75,17 +77,21 @@ def _has_password(conn, vendor_id):
                         " AND password_hash IS NOT NULL", (vendor_id,)).fetchone() is not None
 
 
-@router.get("")
-def list_vendors(
+def _choices(
         search: Annotated[str, Query(max_length=200)] = "",
         wanted: Annotated[Literal[("", *status.STATUSES)], Query(alias="status")] = "",
         trade: Literal[("", *TRADES)] = "",
         expiring: Literal["", "soon"] = "",
         sort: Literal[tuple(SORTS)] = "company_name",
-        order: Literal["asc", "desc"] = "asc",
-        page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
-        user=Depends(auth.require("admin", "reviewer"))):
-    search = search.strip()
+        order: Literal["asc", "desc"] = "asc"):
+    """The search, filters and sorting asked for. The list and the export take the same ones."""
+    return {"search": search.strip(), "status": wanted, "trade": trade, "expiring": expiring, "sort": sort,
+            "order": order}
+
+
+def _query(company_id, choices):
+    """For the company's vendors that fit the choices: what to read FROM, how to ORDER BY, and the values."""
+    search, wanted, trade = choices["search"], choices["status"], choices["trade"]
     if "\x00" in search:  # the database cannot hold it
         raise auth.Refused(400, "That search has a character that cannot be used. Type it again.")
     where = ["company_id = %(owner)s", "removed_at IS NULL"]
@@ -96,20 +102,59 @@ def list_vendors(
         where.append("status = %(status)s")
     if trade:  # the one the company gave, or any the vendor chose
         where.append("(trade = %(trade)s OR %(trade)s = ANY(trades))")
-    if expiring:
+    if choices["expiring"]:
         where.append("expires_on BETWEEN (now() AT TIME ZONE 'UTC')::date"
                      " AND (now() AT TIME ZONE 'UTC')::date + %(days)s::int")
     matching = f" FROM ({status.VENDORS}) s WHERE " + " AND ".join(where)
-    values = {"owner": user["company_id"], "search": search, "status": wanted, "trade": trade,
-              "days": EXPIRING_DAYS, "size": PAGE_SIZE, "skip": (page - 1) * PAGE_SIZE}
+    # The id settles ties, so that no vendor is repeated or skipped between pages.
+    ordering = f" ORDER BY {SORTS[choices['sort']]} {choices['order'].upper()} NULLS LAST, lower(company_name), id"
+    values = {"owner": company_id, "search": search, "status": wanted, "trade": trade, "days": EXPIRING_DAYS}
+    return matching, ordering, values
+
+
+@router.get("")
+def list_vendors(
+        choices=Depends(_choices),
+        page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+        user=Depends(auth.require("admin", "reviewer"))):
+    matching, ordering, values = _query(user["company_id"], choices)
+    values.update(size=PAGE_SIZE, skip=(page - 1) * PAGE_SIZE)
     with db.connect() as conn:
         total = conn.execute("SELECT count(*) AS total" + matching, values).fetchone()["total"]
         rows = conn.execute(
-            "SELECT id, company_name, contact_name, email, phone, trade, trades, status, expires_on" + matching
-            # The id settles ties, so that no vendor is repeated or skipped between pages.
-            + f" ORDER BY {SORTS[sort]} {order.upper()} NULLS LAST, lower(company_name), id"
-            " LIMIT %(size)s OFFSET %(skip)s", values).fetchall()
+            "SELECT id, company_name, contact_name, email, phone, trade, trades, status, expires_on"
+            + matching + ordering + " LIMIT %(size)s OFFSET %(skip)s", values).fetchall()
     return {"vendors": rows, "total": total, "page": page, "pages": max(1, -(-total // PAGE_SIZE))}
+
+
+def _cell(value):
+    """Text for a spreadsheet. What it would run as a formula gets an apostrophe in front, so it stays text."""
+    text = "" if value is None else str(value)
+    return "'" + text if text.startswith(("=", "+", "-", "@", "\t", "\r", "\n")) else text
+
+
+# Has to stay above the routes for one vendor, or "export.csv" would be read as a vendor's id.
+@router.get("/export.csv")
+def export_vendors(choices=Depends(_choices), user=Depends(auth.require("admin", "reviewer"))):
+    """Every vendor the list would show for the same choices, on all pages. The tax ID is left out."""
+    matching, ordering, values = _query(user["company_id"], choices)
+    with db.connect() as conn:
+        rows = conn.execute(
+            "SELECT company_name, contact_name, email, phone, trade, trades, address, status, expires_on"
+            + matching + ordering, values).fetchall()
+    file = io.StringIO()
+    writer = csv.writer(file)
+    writer.writerow(["Company name", "Contact name", "Email", "Phone", "Main trade", "Trades", "Address", "Status",
+                     "Insurance expiry date"])
+    for row in rows:
+        row["trades"] = ", ".join(row["trades"])
+        writer.writerow([_cell(value) for value in row.values()])
+    # The mark at the start tells Excel that the file is UTF-8.
+    return Response(file.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8", headers={
+        "Content-Disposition": 'attachment; filename="vendors.csv"',
+        "X-Content-Type-Options": "nosniff",
+        "Cache-Control": "private, no-store",
+    })
 
 
 @router.post("", status_code=201)
