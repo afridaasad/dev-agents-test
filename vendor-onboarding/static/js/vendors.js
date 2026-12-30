@@ -1,4 +1,4 @@
-/* Adding a vendor, and the page of one vendor: what is known about them, editing and removing. */
+/* The list of vendors, adding one, and the page of one vendor: what is known about them, editing and removing. */
 import { api } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
 import { decisionLabel } from "./portal.js";
@@ -9,6 +9,85 @@ let app; // what main.js lets these pages do: currentUser, refreshUser, signedOu
 let shownId = null; // the vendor whose page is open
 let savedName = ""; // its company name as saved, not as being typed
 let latest = 0; // only the newest load may fill the page
+let listLatest = 0; // the same for the list
+let filters = {}; // the search and filters last asked for, not ones still being chosen
+let page = 1;
+
+const statusClass = (status) => "label status-" + status.toLowerCase().replaceAll(" ", "-");
+
+export function clearVendorList() {
+  listLatest += 1;
+  byId("vendor-list").replaceChildren();
+  byId("vendor-count").textContent = "";
+  for (const id of ["vendor-list-loading", "vendor-list-error", "vendor-list-empty", "vendor-pages"]) {
+    byId(id).hidden = true;
+  }
+}
+
+function row(vendor) {
+  const item = document.createElement("li");
+  const link = document.createElement("a");
+  link.href = "#/vendor/" + vendor.id;
+  link.textContent = vendor.company_name;
+  const status = document.createElement("span");
+  status.className = statusClass(vendor.status);
+  status.textContent = vendor.status;
+  const contact = document.createElement("p");
+  contact.textContent = [vendor.contact_name, vendor.email, vendor.phone].join(" · ");
+  const work = document.createElement("p");
+  work.className = "hint";
+  const others = vendor.trades.filter((trade) => trade !== vendor.trade);
+  work.textContent = "Trade: " + vendor.trade + (others.length ? ` (also ${others.join(", ")})` : "")
+    + (vendor.expires_on ? " · Insurance expiry date: " + vendor.expires_on : "");
+  item.append(link, " ", status, contact, work);
+  return item;
+}
+
+export async function loadVendorList() {
+  clearVendorList();
+  const load = listLatest;
+  const admin = app.currentUser().role === "admin";
+  byId("vendor-add").hidden = !admin;
+  byId("vendor-add-jump").hidden = !admin;
+  byId("vendor-list-loading").hidden = false;
+  try {
+    const found = await api("vendors?" + new URLSearchParams({ ...filters, page }));
+    if (load !== listLatest) return;
+    // The page asked for no longer exists, for example after a removal: show the last one.
+    if (page > found.pages) {
+      page = found.pages;
+      await loadVendorList();
+      return;
+    }
+    byId("vendor-list").replaceChildren(...found.vendors.map(row));
+    byId("vendor-count").textContent = found.total
+      ? `${found.total} ${found.total === 1 ? "vendor" : "vendors"}` : "";
+    const narrowed = ["search", "status", "trade", "expiring"].some((name) => filters[name]?.trim());
+    let empty = "No vendors match. Change the search or filters, or press Clear.";
+    if (!narrowed) {
+      empty = admin ? "No vendors yet. Press Add a vendor to add the first one."
+        : "No vendors yet. They appear here once an Admin adds them.";
+    }
+    byId("vendor-list-empty").textContent = empty;
+    byId("vendor-list-empty").hidden = found.total > 0;
+    byId("vendor-page-info").textContent = `Page ${found.page} of ${found.pages}`;
+    byId("vendor-previous").disabled = found.page <= 1;
+    byId("vendor-next").disabled = found.page >= found.pages;
+    byId("vendor-pages").hidden = found.pages <= 1;
+  } catch (error) {
+    if (load !== listLatest || (await handled(error))) return;
+    byId("vendor-list-error-text").textContent = error.message;
+    byId("vendor-list-error").hidden = false;
+  }
+  byId("vendor-list-loading").hidden = true;
+}
+
+/* Previous and Next: the focus goes to the top of the list, where the new page starts. */
+function turnPage(step) {
+  page += step;
+  byId("vendor-list-title").focus();
+  loadVendorList();
+}
 
 export function clearVendor() {
   latest += 1;
@@ -102,7 +181,7 @@ function showHistory(entries) {
 function show(record) {
   const { vendor } = record;
   byId("vendor-status").textContent = vendor.status;
-  byId("vendor-status").className = "label status-" + vendor.status.toLowerCase().replaceAll(" ", "-");
+  byId("vendor-status").className = statusClass(vendor.status);
   showProfile(vendor);
   showDocuments(record.documents);
   showHistory(record.history);
@@ -130,7 +209,7 @@ async function refresh(load) {
 export async function loadVendor(id) {
   const load = ++latest;
   shownId = id;
-  // A Reviewer only looks: they have no Vendors page and cannot change anything.
+  // A Reviewer only looks: they cannot change anything.
   const admin = app.currentUser().role === "admin";
   byId("vendor-admin").hidden = !admin;
   byId("vendor-back").href = admin ? "#/vendors" : "#/review";
@@ -165,10 +244,31 @@ export function setUpVendors(handlers) {
       byId("vendor-added-link").textContent = "Edit or remove " + vendor.company_name;
       byId("vendor-added").hidden = false;
       document.querySelector("#view-vendors h1").focus(); // brings the confirmation into view
+      await loadVendorList();
     } catch (error) {
       if (!(await handled(error))) throw error;
     }
   });
+
+  const filterForm = byId("vendor-filters");
+  onSubmit(filterForm, async (chosen) => {
+    filters = chosen;
+    page = 1;
+    await loadVendorList();
+  });
+  // Also happens when someone signs in or out, so the next person starts with the whole list.
+  filterForm.addEventListener("reset", () => {
+    filters = {};
+    page = 1;
+  });
+  byId("filter-clear").addEventListener("click", () => {
+    filterForm.reset();
+    loadVendorList();
+  });
+  byId("vendor-previous").addEventListener("click", () => turnPage(-1));
+  byId("vendor-next").addEventListener("click", () => turnPage(1));
+  byId("vendor-list-retry").addEventListener("click", loadVendorList);
+  byId("vendor-add-jump").addEventListener("click", () => byId("vendor-company").focus());
 
   const editForm = byId("vendor-edit-form");
   onSubmit(editForm, async (details) => {

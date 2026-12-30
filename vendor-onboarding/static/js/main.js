@@ -5,11 +5,11 @@ import { INVITE, clearInvite, loadInvite, setUpInvite } from "./invite.js";
 import { clearPortal, loadPortal, setUpPortal } from "./portal.js";
 import { clearReview, loadReview, setUpReview } from "./review.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
-import { clearVendor, loadVendor, setUpVendors } from "./vendors.js";
+import { clearVendor, clearVendorList, loadVendor, loadVendorList, setUpVendors } from "./vendors.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
-const reviewerPages = { dashboard: "Dashboard", review: "Review queue" };
+const reviewerPages = { dashboard: "Dashboard", vendors: "Vendors", review: "Review queue" };
 const adminPages = { dashboard: "Dashboard", vendors: "Vendors", review: "Review queue", team: "Team" };
 const vendorPages = { portal: "Your company" };
 const LINK = "set-password/"; // followed by the token; open to anyone, signed in or not
@@ -70,10 +70,12 @@ function route(moveFocus) {
   if (moveFocus) byId("view-" + name).querySelector("h1").focus();
   clearTeam();
   clearVendor();
+  clearVendorList();
   clearInvite();
   clearPortal();
   clearReview();
   if (usingInvite) loadInvite();
+  if (name === "vendors") loadVendorList();
   if (name === "review") loadReview();
   if (name === "portal") loadPortal();
   if (name === "team") loadTeam();

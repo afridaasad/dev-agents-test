@@ -105,10 +105,95 @@
 
       <section id="view-vendors" class="page" hidden>
         <h1 tabindex="-1">Vendors</h1>
-        <p class="card empty">Add a vendor with the form below. The list of vendors is not available yet.</p>
+        <p><button type="button" id="vendor-add-jump" class="button secondary" hidden>Add a vendor</button></p>
         <p id="vendor-added" class="card" hidden><a id="vendor-added-link" href="#/vendors"></a></p>
 
         <div class="card">
+          <h2 id="vendor-list-title" tabindex="-1">All vendors</h2>
+          <form id="vendor-filters" class="filters" role="search" novalidate>
+            <div class="field">
+              <label for="filter-search">Search by name</label>
+              <input id="filter-search" name="search" type="search" maxlength="200" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="filter-status">Status</label>
+              <select id="filter-status" name="status">
+                <option value="">All statuses</option>
+                <option value="Invited">Invited</option>
+                <option value="In progress">In progress</option>
+                <option value="Waiting for review">Waiting for review</option>
+                <option value="Changes needed">Changes needed</option>
+                <option value="Approved">Approved</option>
+                <option value="Expired">Expired</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-trade">Trade</label>
+              <select id="filter-trade" name="trade">
+                <option value="">All trades</option>
+                <option value="Carpentry">Carpentry</option>
+                <option value="Concrete">Concrete</option>
+                <option value="Drywall">Drywall</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Excavation">Excavation</option>
+                <option value="Flooring">Flooring</option>
+                <option value="HVAC">HVAC</option>
+                <option value="Landscaping">Landscaping</option>
+                <option value="Masonry">Masonry</option>
+                <option value="Painting">Painting</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Roofing">Roofing</option>
+                <option value="Steel">Steel</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-expiring">Insurance expiry</label>
+              <select id="filter-expiring" name="expiring">
+                <option value="">Any date</option>
+                <option value="soon">Expiring in 30 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-sort">Sort by</label>
+              <select id="filter-sort" name="sort">
+                <option value="company_name">Company name</option>
+                <option value="contact_name">Contact name</option>
+                <option value="trade">Main trade</option>
+                <option value="status">Status</option>
+                <option value="expires_on">Insurance expiry date</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-order">Order</label>
+              <select id="filter-order" name="order">
+                <option value="asc">Ascending (A to Z, earliest first)</option>
+                <option value="desc">Descending (Z to A, latest first)</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button type="submit" class="button">Show vendors</button>
+              <button type="button" id="filter-clear" class="button secondary">Clear</button>
+            </div>
+            <p class="error form-error" role="alert" hidden></p>
+          </form>
+
+          <div id="vendor-list-loading" class="loading" role="status" hidden>Loading the vendors…</div>
+          <div id="vendor-list-error" class="error" role="alert" hidden>
+            <p id="vendor-list-error-text"></p>
+            <button type="button" id="vendor-list-retry" class="button">Try again</button>
+          </div>
+          <p id="vendor-list-empty" class="empty" hidden></p>
+          <p id="vendor-count" class="hint" role="status"></p>
+          <ul id="vendor-list" class="rows" aria-label="Vendors"></ul>
+          <nav id="vendor-pages" class="actions" aria-label="Pages of vendors" hidden>
+            <button type="button" id="vendor-previous" class="button secondary">Previous</button>
+            <span id="vendor-page-info"></span>
+            <button type="button" id="vendor-next" class="button secondary">Next</button>
+          </nav>
+        </div>
+
+        <div id="vendor-add" class="card">
           <h2>Add a vendor</h2>
           <form id="vendor-form" novalidate>
             <p class="error form-error" role="alert" hidden></p>

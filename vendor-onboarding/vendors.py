@@ -1,8 +1,9 @@
 """Vendors of a company, and the record of every change to them."""
 import secrets
+from typing import Annotated, Literal
 
 import psycopg
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
 
 import auth
@@ -15,6 +16,12 @@ TRADES = ("Carpentry", "Concrete", "Drywall", "Electrical", "Excavation", "Floor
           "Masonry", "Painting", "Plumbing", "Roofing", "Steel", "Other")
 
 INVITE_DAYS = 7
+PAGE_SIZE = 25
+EXPIRING_DAYS = 30
+
+# What the list can be sorted by. Only these words ever reach the query.
+SORTS = {"company_name": "lower(company_name)", "contact_name": "lower(contact_name)", "trade": "trade",
+         "status": "status", "expires_on": "expires_on"}
 
 router = APIRouter(prefix="/api/vendors")
 
@@ -66,6 +73,43 @@ def _has_password(conn, vendor_id):
     """Whether the vendor is past being invited: they sign in with their email from then on."""
     return conn.execute("SELECT 1 FROM users WHERE vendor_id = %s AND removed_at IS NULL"
                         " AND password_hash IS NOT NULL", (vendor_id,)).fetchone() is not None
+
+
+@router.get("")
+def list_vendors(
+        search: Annotated[str, Query(max_length=200)] = "",
+        wanted: Annotated[Literal[("", *status.STATUSES)], Query(alias="status")] = "",
+        trade: Literal[("", *TRADES)] = "",
+        expiring: Literal["", "soon"] = "",
+        sort: Literal[tuple(SORTS)] = "company_name",
+        order: Literal["asc", "desc"] = "asc",
+        page: Annotated[int, Query(ge=1, le=1_000_000)] = 1,
+        user=Depends(auth.require("admin", "reviewer"))):
+    search = search.strip()
+    if "\x00" in search:  # the database cannot hold it
+        raise auth.Refused(400, "That search has a character that cannot be used. Type it again.")
+    where = ["company_id = %(owner)s", "removed_at IS NULL"]
+    if search:  # strpos, so that % and _ are ordinary characters
+        where.append("(strpos(lower(company_name), lower(%(search)s::text)) > 0"
+                     " OR strpos(lower(contact_name), lower(%(search)s::text)) > 0)")
+    if wanted:
+        where.append("status = %(status)s")
+    if trade:  # the one the company gave, or any the vendor chose
+        where.append("(trade = %(trade)s OR %(trade)s = ANY(trades))")
+    if expiring:
+        where.append("expires_on BETWEEN (now() AT TIME ZONE 'UTC')::date"
+                     " AND (now() AT TIME ZONE 'UTC')::date + %(days)s::int")
+    matching = f" FROM ({status.VENDORS}) s WHERE " + " AND ".join(where)
+    values = {"owner": user["company_id"], "search": search, "status": wanted, "trade": trade,
+              "days": EXPIRING_DAYS, "size": PAGE_SIZE, "skip": (page - 1) * PAGE_SIZE}
+    with db.connect() as conn:
+        total = conn.execute("SELECT count(*) AS total" + matching, values).fetchone()["total"]
+        rows = conn.execute(
+            "SELECT id, company_name, contact_name, email, phone, trade, trades, status, expires_on" + matching
+            # The id settles ties, so that no vendor is repeated or skipped between pages.
+            + f" ORDER BY {SORTS[sort]} {order.upper()} NULLS LAST, lower(company_name), id"
+            " LIMIT %(size)s OFFSET %(skip)s", values).fetchall()
+    return {"vendors": rows, "total": total, "page": page, "pages": max(1, -(-total // PAGE_SIZE))}
 
 
 @router.post("", status_code=201)

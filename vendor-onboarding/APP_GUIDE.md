@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
-a vendor, invite links, the vendor's profile and document uploads, the Review queue, the Team page and password links.
+The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, the vendor list, adding,
+editing and removing a vendor, invite links, the vendor's profile and document uploads, the Review queue, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -12,10 +12,14 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Create a company account** (`#/signup`): fields "Company name", "Your name", "Email", "Password"; button
   "Create account"; link "Sign in".
 - **Dashboard** (`#/dashboard`): for now only an empty-state message.
-- **Vendors** (`#/vendors`, Admins only for now): "Add a vendor" has "Company name", "Contact name", "Email", "Phone",
-  "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or
-  remove <company name>" opens its page. There is no vendor list yet, so that link (or the address) is the only way
-  there for an Admin, apart from the Review queue.
+- **Vendors** (`#/vendors`, Admins and Reviewers): "All vendors" lists 25 to a page; each row has the company name (a
+  link to its page), a status label, contact name, email, phone, trades and the insurance expiry date if there is one.
+  Above it: "Search by name" (part of the company or contact name), "Status", "Trade", "Insurance expiry" ("Any date" or
+  "Expiring in 30 days"), "Sort by" and "Order", applied with the button "Show vendors" (or Enter); "Clear" resets them.
+  "Previous" and "Next" appear when there is more than one page. Admins also get "Add a vendor" below the list (the
+  button "Add a vendor" at the top jumps to it), with "Company name", "Contact name", "Email", "Phone", "Trade" (a fixed
+  list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or remove <company name>"
+  opens its page.
 - **Vendor** (`#/vendor/<id>`, Admins and Reviewers): at the top, "Status:" with a coloured label (see "Vendor status"
   below). "Profile" shows the company details, address, tax ID and trades ("Not filled in yet" when empty).
   "Documents" lists every uploaded version, newest first, marked "Current version" or "Earlier version", with its
@@ -50,7 +54,7 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
   Afterwards you are signed out and sign in with the new password.
 
-When signed in, a side menu shows "Dashboard", "Vendors" (Admins only), "Review queue" and "Team" (Admins only) or,
+When signed in, a side menu shows "Dashboard", "Vendors", "Review queue" and "Team" (Admins only) or,
 for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
@@ -137,6 +141,17 @@ No login needed. Request: `{"token": "<the part of the link after #/set-password
 - POST api/team/{id}/reset-link with `{}`: 200 `{"link": "<link>"}`
 
 An id that is not on your company's team gives 404. Taking away the last Admin gives 409. All have `{"error": "..."}`.
+
+### GET api/vendors (Admin or Reviewer; a vendor gets 403, signed out 401)
+Query, all optional: `search` (up to 200 characters, part of the company or contact name, capitals ignored), `status`
+(one of those under "Vendor status"), `trade` (the main trade or one the vendor chose), `expiring=soon` (the insurance
+that counts expires from today to 30 days ahead, in UTC), `sort` (`company_name` by default, `contact_name`, `trade`,
+`status`, `expires_on`), `order` (`asc` by default, or `desc`), `page` (from 1).
+
+200 `{"vendors": [{"id": 3, "company_name": "Pipes Ltd", "contact_name": "Vic Vendor", "email": "vic@example.test",
+"phone": "+1 555 0100", "trade": "Plumbing", "trades": [], "status": "Invited", "expires_on": null}], "total": 1,
+"page": 1, "pages": 1}`. 25 vendors to a page. `expires_on` is that of the newest insurance certificate that was not
+rejected; vendors without one come last when sorting by it. A value that is not allowed gives 400 `{"error": "..."}`.
 
 ### POST api/vendors (Admins only; a Reviewer or vendor gets 403)
 Request: `{"company_name": "Pipes Ltd", "contact_name": "Vic Vendor", "email": "vic@example.test", "phone": "+1 555 0100", "trade": "Plumbing"}`
