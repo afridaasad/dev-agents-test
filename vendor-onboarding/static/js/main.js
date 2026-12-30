@@ -1,6 +1,7 @@
 /* Which page is shown, and who is signed in. */
 import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
+import { INVITE, clearInvite, loadInvite, setUpInvite } from "./invite.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
 import { clearVendor, loadVendor, setUpVendors } from "./vendors.js";
 
@@ -30,11 +31,12 @@ function route(moveFocus) {
   let pages = signedOutPages;
   if (user) pages = user.role === "admin" ? adminPages : signedInPages;
   let name = location.hash.replace("#/", "");
-  const usingLink = name.startsWith(LINK);
+  const usingInvite = name.startsWith(INVITE);
+  const usingLink = usingInvite || name.startsWith(LINK);
   // One vendor's page, "vendor/<id>". It belongs to Vendors in the menu.
   const vendorId = user?.role === "admin" ? /^vendor\/(\d+)$/.exec(name)?.[1] : undefined;
   if (usingLink) {
-    name = "set-password";
+    name = usingInvite ? "invite" : "set-password";
   } else if (vendorId) {
     name = "vendor";
   } else if (!Object.hasOwn(pages, name)) {
@@ -58,12 +60,14 @@ function route(moveFocus) {
   });
   setMenu(false);
   let title = pages[name];
-  if (usingLink) title = "Set your password";
+  if (usingLink) title = usingInvite ? "Your invite" : "Set your password";
   else if (vendorId) title = "Vendor";
   document.title = title + " · Vendor Onboarding";
   if (moveFocus) byId("view-" + name).querySelector("h1").focus();
   clearTeam();
   clearVendor();
+  clearInvite();
+  if (usingInvite) loadInvite();
   if (name === "team") loadTeam();
   if (vendorId) loadVendor(vendorId);
 }
@@ -148,6 +152,7 @@ const pageHandlers = {
 };
 setUpTeam(pageHandlers);
 setUpVendors(pageHandlers);
+setUpInvite(() => changeUser(null, "Your password is saved. Sign in with your email and new password."));
 
 /* A different email or password may belong to different companies. */
 ["signin-email", "signin-password"].forEach((id) => {

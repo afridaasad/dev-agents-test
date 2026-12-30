@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
 The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
-a vendor, the Team page and password links.
+a vendor, invite links, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -18,7 +18,11 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   there, and the change history cannot be seen on screen.
 - **Vendor** (`#/vendor/<id>`, Admins only for now): "Edit details" has the same five fields and the button
   "Save changes". "Email" is read-only once the vendor has set a password. "Remove vendor" asks for confirmation,
-  then returns to Vendors.
+  then returns to Vendors. "Invite link" has the button "Create invite link", which shows an "Invite link" box with a
+  "Copy link" button. Once the vendor has set a password, the button is replaced by a message.
+- **Your invite** (the invite link, `#/invite/<token>`): says who is invited and which email they sign in with. Field
+  "Choose a password", button "Set password"; link "Go to sign in". Afterwards you are signed out, on the sign-in page.
+  A link that is used, older than 7 days, replaced or of a removed vendor shows a message instead of the form.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -32,7 +36,8 @@ screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
 test companies apart. For a Reviewer, add one on the Team page and open the password link. Add vendors on the Vendors
-page or with `POST api/vendors`. Vendors cannot be invited or sign in yet.
+page or with `POST api/vendors`. For a vendor login, create an invite link on the vendor's page, open it and set a
+password. A signed-in vendor sees only the empty Dashboard for now.
 
 The last Admin who has a password cannot be removed or made a Reviewer. There is no "forgot password" for someone
 signed out: an Admin creates the link, so a company's only Admin cannot recover a forgotten password.
@@ -120,6 +125,18 @@ Painting, Plumbing, Roofing, Steel, Other.
   links stop working, and the email can be used for a new vendor.
 
 A vendor that is removed, unknown or of another company gives 404 `{"error": "..."}`. A vendor login gets 403.
+
+### Invite links
+- POST api/vendors/{id}/invite-link (Admin) with `{}`: 200 `{"link": "#/invite/<token>"}`, to be added to the app's
+  address. It works once, for 7 days, and replaces the vendor's earlier link. 409 `{"error": "..."}` if the vendor has
+  already set a password; 404 as above; 403 for a Reviewer or vendor. Recorded in the history.
+- POST api/invite/check (no login) with `{"token": "<the part of the link after #/invite/>"}`: 200
+  `{"company": "Acme Build", "company_name": "Pipes Ltd", "contact_name": "Vic Vendor", "email": "vic@example.test"}`.
+  Does not use the link up.
+- POST api/invite/accept (no login) with `{"token": "...", "password": "..."}`: 200 `{}`. The vendor can now sign in with
+  that email and password; this browser is signed out. 400 with `fields.password` if the password is not 8 to 200
+  characters (the link is not used up).
+- Both give 400 `{"error": "..."}` for a link that is unknown, used, older than 7 days, replaced or of a removed vendor.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

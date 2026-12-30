@@ -17,6 +17,9 @@ export function clearVendor() {
   byId("vendor-error").hidden = true;
   byId("vendor-edit-form").reset();
   showErrors(byId("vendor-edit-form"), "");
+  byId("invite-box").hidden = true;
+  byId("invite-url").value = "";
+  byId("invite-copy-result").textContent = "";
 }
 
 function showError(message) {
@@ -52,6 +55,11 @@ export async function loadVendor(id) {
     byId("vendor-edit-email").readOnly = !vendor.email_editable;
     byId("vendor-edit-email-hint").textContent = vendor.email_editable ? ""
       : "The vendor signs in with this email, so it cannot be changed.";
+    // The email is editable exactly while the vendor has no password, which is when they can be invited.
+    byId("vendor-invite").hidden = !vendor.email_editable;
+    byId("invite-help").textContent = vendor.email_editable
+      ? "The vendor opens the link to set a password. A new link replaces any earlier one."
+      : "The vendor has set a password, so no invite is needed.";
     byId("vendor-details").hidden = false;
   } catch (error) {
     if (load !== latest || (await handled(error))) return;
@@ -114,6 +122,42 @@ export function setUpVendors(handlers) {
       }
     } finally {
       button.disabled = false;
+    }
+  });
+
+  byId("vendor-invite").addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    showError("");
+    app.notify("");
+    const load = latest;
+    try {
+      const { link } = await api(`vendors/${shownId}/invite-link`, {});
+      if (load !== latest) return;
+      byId("invite-url").value = new URL(link, location.href).href;
+      byId("invite-copy-result").textContent = "";
+      byId("invite-box").hidden = false;
+      byId("invite-url").focus();
+      byId("invite-url").select();
+      app.notify("The invite link for " + savedName + " is ready.");
+    } catch (error) {
+      if (load !== latest || (await handled(error))) return;
+      showError(error.message);
+      byId("vendor-error").scrollIntoView({ block: "nearest" });
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  byId("invite-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(byId("invite-url").value);
+      byId("invite-copy-result").textContent = "Link copied.";
+    } catch (error) {
+      // Browsers only allow copying on https or localhost.
+      console.warn(error);
+      byId("invite-url").select();
+      byId("invite-copy-result").textContent = "Could not copy. The link is selected, so copy it yourself.";
     }
   });
 

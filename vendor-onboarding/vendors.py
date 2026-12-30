@@ -1,4 +1,6 @@
 """Vendors of a company, and the record of every change to them."""
+import secrets
+
 import psycopg
 from fastapi import APIRouter, Depends
 from pydantic import BaseModel
@@ -9,6 +11,8 @@ import db
 # The same list is offered on the pages (static/index.html).
 TRADES = ("Carpentry", "Concrete", "Drywall", "Electrical", "Excavation", "Flooring", "HVAC", "Landscaping",
           "Masonry", "Painting", "Plumbing", "Roofing", "Steel", "Other")
+
+INVITE_DAYS = 7
 
 router = APIRouter(prefix="/api/vendors")
 
@@ -105,6 +109,22 @@ def edit_vendor(vendor_id: int, details: NewVendor, user=Depends(auth.require("a
     except psycopg.errors.UniqueViolation:
         raise _duplicate_email() from None
     return {"vendor": {"id": vendor_id, **vendor}}
+
+
+@router.post("/{vendor_id}/invite-link")
+def invite_link(vendor_id: int, user=Depends(auth.require("admin"))):
+    """A one-time link for the vendor to set a password. It replaces any earlier one."""
+    token = secrets.token_urlsafe(32)
+    with db.connect() as conn:
+        _vendor(conn, user["company_id"], vendor_id, lock=True)
+        if _has_password(conn, vendor_id):
+            raise auth.Refused(409, "This vendor has already set a password, so they do not need an invite link.")
+        conn.execute("DELETE FROM password_links WHERE vendor_id = %s AND used_at IS NULL", (vendor_id,))
+        conn.execute("INSERT INTO password_links (token_hash, kind, vendor_id, expires_at)"
+                     " VALUES (%s, 'invite', %s, now() + make_interval(days => %s))",
+                     (auth.hash_token(token), vendor_id, INVITE_DAYS))
+        record(conn, user, vendor_id, "Created an invite link")
+    return {"link": "#/invite/" + token}  # relative: the page adds its own address
 
 
 @router.post("/{vendor_id}/remove")

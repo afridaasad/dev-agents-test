@@ -168,6 +168,21 @@
 
         <div id="vendor-details" hidden>
           <div class="card">
+            <h2>Invite link</h2>
+            <p id="invite-help"></p>
+            <button type="button" id="vendor-invite" class="button">Create invite link</button>
+            <div id="invite-box" hidden>
+              <div class="field">
+                <label for="invite-url">Invite link</label>
+                <input id="invite-url" type="text" readonly aria-describedby="invite-url-hint">
+                <p id="invite-url-hint" class="hint">Send it to the vendor yourself: no email is sent. It works once, for 7 days.</p>
+              </div>
+              <button type="button" id="invite-copy" class="button secondary">Copy link</button>
+              <p id="invite-copy-result" class="hint" role="status"></p>
+            </div>
+          </div>
+
+          <div class="card">
             <h2>Edit details</h2>
             <form id="vendor-edit-form" novalidate>
               <p class="error form-error" role="alert" hidden></p>
@@ -239,6 +254,28 @@
           <button type="submit" class="button">Save password</button>
         </form>
         <p><a href="#/signin">Back to the app</a></p>
+      </section>
+
+      <section id="view-invite" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Your invite</h1>
+        <div id="invite-loading" class="loading" role="status" hidden>Checking your link…</div>
+        <div id="invite-error" class="error" role="alert" hidden>
+          <p id="invite-error-text"></p>
+          <button type="button" id="invite-retry" class="button">Try again</button>
+        </div>
+        <form id="invite-form" novalidate hidden>
+          <p id="invite-who"></p>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="invite-password">Choose a password</label>
+            <input id="invite-password" name="password" type="password" autocomplete="new-password" aria-describedby="invite-password-hint invite-password-error">
+            <p id="invite-password-hint" class="hint">At least 8 characters.</p>
+            <p id="invite-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Set password</button>
+        </form>
+        <p><a href="#/signin">Go to sign in</a></p>
       </section>
 
       <section id="view-team" class="page" hidden>
