@@ -3,13 +3,14 @@ import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
 import { INVITE, clearInvite, loadInvite, setUpInvite } from "./invite.js";
 import { clearPortal, loadPortal, setUpPortal } from "./portal.js";
+import { clearReview, loadReview, setUpReview } from "./review.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
 import { clearVendor, loadVendor, setUpVendors } from "./vendors.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
-const signedInPages = { dashboard: "Dashboard" };
-const adminPages = { ...signedInPages, vendors: "Vendors", team: "Team" };
+const reviewerPages = { dashboard: "Dashboard", review: "Review queue" };
+const adminPages = { dashboard: "Dashboard", vendors: "Vendors", review: "Review queue", team: "Team" };
 const vendorPages = { portal: "Your company" };
 const LINK = "set-password/"; // followed by the token; open to anyone, signed in or not
 const roles = { admin: "Admin", reviewer: "Reviewer", vendor: "Vendor" };
@@ -31,7 +32,7 @@ function setMenu(open) {
 function route(moveFocus) {
   if (!ready) return;
   let pages = signedOutPages;
-  if (user) pages = { admin: adminPages, vendor: vendorPages }[user.role] || signedInPages;
+  if (user) pages = { admin: adminPages, vendor: vendorPages }[user.role] || reviewerPages;
   let name = location.hash.replace("#/", "");
   const usingInvite = name.startsWith(INVITE);
   const usingLink = usingInvite || name.startsWith(LINK);
@@ -70,7 +71,9 @@ function route(moveFocus) {
   clearVendor();
   clearInvite();
   clearPortal();
+  clearReview();
   if (usingInvite) loadInvite();
+  if (name === "review") loadReview();
   if (name === "portal") loadPortal();
   if (name === "team") loadTeam();
   if (vendorId) loadVendor(vendorId);
@@ -157,6 +160,7 @@ const pageHandlers = {
 setUpTeam(pageHandlers);
 setUpVendors(pageHandlers);
 setUpPortal(pageHandlers);
+setUpReview(pageHandlers);
 setUpInvite(() => changeUser(null, "Your password is saved. Sign in with your email and new password."));
 
 /* A different email or password may belong to different companies. */

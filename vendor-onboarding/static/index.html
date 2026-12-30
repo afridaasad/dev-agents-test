@@ -20,6 +20,7 @@
         <nav aria-label="Main">
           <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
           <a href="#/vendors" data-nav="vendors" hidden>Vendors</a>
+          <a href="#/review" data-nav="review" hidden>Review queue</a>
           <a href="#/team" data-nav="team" hidden>Team</a>
           <a href="#/portal" data-nav="portal" hidden>Your company</a>
         </nav>
@@ -155,6 +156,17 @@
             <button type="submit" class="button">Add vendor</button>
           </form>
         </div>
+      </section>
+
+      <section id="view-review" class="page" hidden>
+        <h1 tabindex="-1">Review queue</h1>
+        <div id="review-loading" class="loading" role="status" hidden>Loading the documents…</div>
+        <div id="review-error" class="error" role="alert" hidden>
+          <p id="review-error-text"></p>
+          <button type="button" id="review-retry" class="button">Try again</button>
+        </div>
+        <p id="review-empty" class="card empty" hidden>Nothing is waiting for review. Documents appear here when vendors upload them, so check back later.</p>
+        <ul id="review-list" class="people" aria-label="Documents waiting for review"></ul>
       </section>
 
       <section id="view-vendor" class="page" hidden>

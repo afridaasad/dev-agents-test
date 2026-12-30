@@ -110,6 +110,7 @@ textarea { resize: vertical; }
 .known dd { margin: 0 0 var(--gap-2); }
 .versions { margin: 0 0 var(--gap-3); padding: 0; list-style: none; }
 .versions li { margin: 0 0 var(--gap-2); }
+.reason { margin: var(--gap-1) 0 0; white-space: pre-line; }
 .hint, .field-error { margin: var(--gap-1) 0 0; font-size: var(--small); }
 .hint { color: var(--muted); }
 .field-error { color: var(--danger); }
@@ -138,6 +139,7 @@ h2 { font-size: var(--normal); margin: 0 0 var(--gap-3); }
 .page .card { margin-bottom: var(--gap-3); }
 .people { margin: 0; padding: 0; list-style: none; }
 .person { margin: 0 0 var(--gap-3); }
+#review-list .card { overflow-wrap: anywhere; } /* long file names must not widen a phone screen */
 .actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2); }
 .actions select { width: auto; }
 .label {

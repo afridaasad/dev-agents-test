@@ -24,6 +24,23 @@ function showDocuments() {
       let detail = ", uploaded " + new Date(version.uploaded_at).toLocaleString();
       if (version.expires_on) detail += ", expires " + version.expires_on;
       item.append(label, " ", link, detail);
+      // An earlier version that nobody decided is not waiting for anything.
+      if (version.decision || !index) {
+        const [text, style] = {
+          approved: ["Approved", "status-approved"],
+          rejected: ["Rejected", "status-changes-needed"],
+        }[version.decision] || ["Waiting for review", "status-waiting-for-review"];
+        const decision = document.createElement("span");
+        decision.className = "label " + style;
+        decision.textContent = text;
+        item.append(" ", decision);
+      }
+      if (version.reason) {
+        const reason = document.createElement("p");
+        reason.className = "reason";
+        reason.textContent = "Reason: " + version.reason;
+        item.append(reason);
+      }
       return item;
     }));
   }

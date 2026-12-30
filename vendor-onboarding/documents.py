@@ -1,9 +1,10 @@
-"""The vendor's documents: uploading new versions and opening the files."""
+"""The vendor's documents: uploading new versions, opening the files and reviewing them."""
 import re
 from datetime import date
 from urllib.parse import quote
 
 from fastapi import APIRouter, Depends, File, Form, Response, UploadFile
+from pydantic import BaseModel
 
 import auth
 import db
@@ -26,7 +27,7 @@ TYPES = {
     "jpg": (b"\xff\xd8\xff", "image/jpeg"),
     "jpeg": (b"\xff\xd8\xff", "image/jpeg"),
 }
-SHOWN = "id, kind, file_name, expires_on, uploaded_at"
+SHOWN = "id, kind, file_name, expires_on, uploaded_at, decision, reason"
 
 
 def _safe_name(name):
@@ -92,6 +93,61 @@ def upload(kind: str, file: UploadFile | None = File(None), expires_on: str = Fo
             (user["vendor_id"], kind, name, content_type, content, expires, user["id"])).fetchone()
         vendors.record(conn, user, user["vendor_id"], "Uploaded the " + KINDS[kind])
     return {"document": document}
+
+
+@router.get("/review-queue")
+def review_queue(user=Depends(auth.require("admin", "reviewer"))):
+    """The newest versions still waiting for a decision, oldest first."""
+    with db.connect() as conn:
+        return {"documents": conn.execute(
+            "SELECT d.id, d.kind, d.file_name, d.expires_on, d.uploaded_at, v.id AS vendor_id, v.company_name"
+            " FROM documents d JOIN vendors v ON v.id = d.vendor_id"
+            " WHERE v.company_id = %s AND v.removed_at IS NULL AND d.decision IS NULL"
+            " AND NOT EXISTS (SELECT 1 FROM documents n WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind"
+            " AND n.id > d.id)"
+            " ORDER BY d.id", (user["company_id"],)).fetchall()}
+
+
+class Rejection(BaseModel):
+    reason: str = ""
+
+
+def _decide(user, document_id, decision, reason=None):
+    """Saves the one decision on a newest version, and records it."""
+    with db.connect() as conn:
+        # Holding the vendor means an upload, a removal or another decision cannot cross with this one.
+        found = conn.execute(
+            "SELECT d.kind, v.id AS vendor_id FROM documents d JOIN vendors v ON v.id = d.vendor_id"
+            " WHERE d.id = %s AND v.company_id = %s AND v.removed_at IS NULL FOR UPDATE OF v",
+            (document_id, user["company_id"])).fetchone()
+        if not found:
+            raise auth.Refused(404, "This document was not found. The vendor may have been removed.")
+        # A statement of its own, so it sees whatever was saved while waiting for the vendor.
+        document = conn.execute(
+            "UPDATE documents d SET decision = %s, reason = %s, decided_by = %s, decided_at = now()"
+            " WHERE d.id = %s AND d.decision IS NULL AND NOT EXISTS (SELECT 1 FROM documents n"
+            f" WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind AND n.id > d.id) RETURNING {SHOWN}",
+            (decision, reason, user["id"], document_id)).fetchone()
+        if not document:
+            raise auth.Refused(409, "This document has already been decided, or the vendor has uploaded a newer"
+                                    " version. Check the review queue again.")
+        vendors.record(conn, user, found["vendor_id"], f"{decision.capitalize()} the {KINDS[found['kind']]}")
+    return {"document": document}
+
+
+@router.post("/documents/{document_id}/approve")
+def approve(document_id: int, user=Depends(auth.require("admin", "reviewer"))):
+    return _decide(user, document_id, "approved")
+
+
+@router.post("/documents/{document_id}/reject")
+def reject(document_id: int, rejection: Rejection, user=Depends(auth.require("admin", "reviewer"))):
+    reason = rejection.reason.replace("\r\n", "\n").strip()
+    auth.refuse_bad_fields({
+        "reason": None if reason and len(reason) <= 500 and reason.replace("\n", "").isprintable()
+        else "Say why, as plain text of up to 500 characters. The vendor will see it.",
+    })
+    return _decide(user, document_id, "rejected", reason)
 
 
 @router.get("/documents/{document_id}/file")

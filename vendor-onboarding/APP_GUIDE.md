@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
 The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
-a vendor, invite links, the vendor's profile and document uploads, the Team page and password links.
+a vendor, invite links, the vendor's profile and document uploads, the Review queue, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -30,8 +30,14 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   Below are three sections, "Insurance certificate", "W-9" and "Signed safety form", each with a file field
   ("Insurance certificate file", "W-9 file", "Signed safety form file") and a button "Upload". The insurance one also
   has "Expiry date". Files are PDF, JPG or PNG up to 10 MB; a past expiry date is accepted. Each section lists every
-  uploaded version, newest first, marked "Current version" or "Earlier version"; the file name downloads it.
-  Staff cannot open documents on screen yet.
+  uploaded version, newest first, marked "Current version" or "Earlier version"; the file name downloads it. The
+  current version also shows "Waiting for review", "Approved" or "Rejected" (with "Reason: ..."); an earlier version
+  shows its decision if it had one.
+- **Review queue** (`#/review`, Admins and Reviewers): one card for each newest version waiting for a decision, oldest
+  first, headed "<document> from <company name>". The file name downloads it. Buttons "Approve" and "Reject"; rejecting
+  needs "Reason for rejecting (the vendor sees it)". Both ask for confirmation, and a decision cannot be changed. A
+  message confirms it and the card goes. If someone else decided it, or a newer version arrived, a message says so and
+  the queue is loaded again. Staff can open documents on screen only from here.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -39,7 +45,8 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
   Afterwards you are signed out and sign in with the new password.
 
-When signed in, a side menu shows "Dashboard", "Vendors" and "Team" (Admins only) or, for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
+When signed in, a side menu shows "Dashboard", "Vendors" (Admins only), "Review queue" and "Team" (Admins only) or,
+for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
 ## Vendor status
@@ -53,8 +60,8 @@ Worked out from what is saved; nobody can type or change it. The first that fits
 5. **Waiting for review**: everything is there, but not every newest document is approved.
 6. **Approved**: everything is there and the newest version of all three documents is approved.
 
-Documents cannot be approved or rejected yet, so "Changes needed" and "Approved" cannot be set up from outside. For
-"Expired", upload an insurance certificate with a past expiry date.
+For "Changes needed" or "Approved", decide the documents on the Review queue. For "Expired", upload an insurance
+certificate with a past expiry date.
 
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
@@ -177,7 +184,8 @@ It is always the signed-in vendor's own record; no id is sent.
 
 ### Documents
 `<document>` is `{"id": 5, "kind": "insurance|w9|safety", "file_name": "cert.pdf", "expires_on": "2027-05-01",
-"uploaded_at": "<date and time>"}`; `expires_on` is `null` except for insurance.
+"uploaded_at": "<date and time>", "decision": null, "reason": null}`; `expires_on` is `null` except for insurance.
+`decision` is `null`, `"approved"` or `"rejected"`; `reason` is set only when rejected.
 
 - GET api/portal/documents (vendor only): 200 `{"documents": [<document>]}`, the vendor's own, newest first.
 - POST api/portal/documents/{kind} (vendor only), `kind` being `insurance`, `w9` or `safety`. The body is a
@@ -187,6 +195,15 @@ It is always the signed-in vendor's own record; no id is sent.
   The upload is recorded in the history.
 - GET api/documents/{id}/file (the company's Admin or Reviewer, or the vendor it belongs to): 200 the file, as a
   download. Anyone else signed in gets 404 `{"error": "This file was not found."}`; signed out gets 401.
+
+### Review (Admin or Reviewer; a vendor gets 403, signed out 401)
+- GET api/review-queue: 200 `{"documents": [{"id": 5, "kind": "w9", "file_name": "w9.pdf", "expires_on": null,
+  "uploaded_at": "...", "vendor_id": 3, "company_name": "Pipes Ltd"}]}`, oldest first.
+- POST api/documents/{id}/approve with `{}`: 200 `{"document": <document>}`.
+- POST api/documents/{id}/reject with `{"reason": "The form is not signed."}`: 200 `{"document": <document>}`. 400
+  with `fields.reason` if it is empty or over 500 characters; line breaks are allowed.
+- Both give 409 `{"error": "..."}` if the document is already decided or is not the newest version, and 404 if it is
+  unknown, of another company or of a removed vendor. The decision is recorded in the history.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`
