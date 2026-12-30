@@ -10,18 +10,29 @@
   <button>Save supplier</button>
 </form>
 <p id="message" role="alert"></p>
+<button type="button" id="sort">Sort by name</button>
 <ul id="list"></ul>
 <script>
   const list = document.getElementById("list");
   const message = document.getElementById("message");
+  let vendors = [];
+  let sorted = false;
   async function load() {
-    const vendors = await (await fetch("vendors")).json();
+    vendors = await (await fetch("vendors")).json();
+    show();
+  }
+  function show() {
+    if (sorted) vendors.sort((a, b) => a.name.localeCompare(b.name));
     list.replaceChildren(...vendors.map(v => {
       const item = document.createElement("li");
       item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
       return item;
     }));
   }
+  document.getElementById("sort").onclick = () => {
+    sorted = true;
+    show();
+  };
   document.getElementById("add").onsubmit = async event => {
     event.preventDefault();
     const response = await fetch("vendors", {method: "POST",

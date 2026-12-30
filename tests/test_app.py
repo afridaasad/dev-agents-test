@@ -49,6 +49,32 @@ def test_vendor_page_button_reads_save_supplier(client):
     assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Save supplier", "submit")]
 
 
+def test_vendor_page_sort_button_sits_just_above_the_list(client):
+    html = client.get("/").text
+    tags = Tags(html).found
+    buttons = [t for t in tags if t["tag"] == "button" and t["text"] == "Sort by name"]
+    assert [t.get("type") for t in buttons] == ["button"]  # a plain button: pressing it saves nothing
+    after = tags[tags.index(buttons[0]) + 1]
+    assert (after["tag"], after.get("id")) == ("ul", "list")
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()
+    assert "Sort by name" not in form
+    assert html.index('id="message"') < html.index("Sort by name")
+
+
+def test_vendor_page_script_sorts_by_name_only_after_the_click(client):
+    # Source check only: there is no browser test tool, so the order on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"\blet\s+sorted\s*=\s*false\b", script)  # added order until the button is pressed
+    click = re.search(
+        r"""(?:\bonclick\s*=|addEventListener\(\s*["'`]click["'`]\s*,)[^{}]*\{([^{}]*)\}""", script
+    )
+    assert click, "no click handler"
+    assert re.search(r"\bsorted\s*=\s*true\b", click[1]) and "show()" in click[1]
+    assert "fetch(" not in click[1] and "load()" not in click[1]  # redraws without a new request
+    assert re.search(r"\.name\.localeCompare\(\s*\w+\.name\b", script)  # A to Z by name
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
