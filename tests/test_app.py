@@ -75,6 +75,17 @@ def test_vendor_page_script_sorts_by_name_only_after_the_click(client):
     assert re.search(r"\.name\.localeCompare\(\s*\w+\.name\b", script)  # A to Z by name
 
 
+def test_vendor_page_sort_ignores_capital_letters(client):
+    # Source check only: "apex" above "Brix" on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(
+        r"""\.name\.localeCompare\(\s*\w+\.name\s*,\s*(?:undefined|\[\s*\])\s*,"""
+        r"""\s*\{\s*sensitivity\s*:\s*(["'`])accent\1\s*,?\s*\}\s*\)""",
+        script,
+    )
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 

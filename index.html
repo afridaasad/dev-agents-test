@@ -22,7 +22,7 @@
     show();
   }
   function show() {
-    if (sorted) vendors.sort((a, b) => a.name.localeCompare(b.name));
+    if (sorted) vendors.sort((a, b) => a.name.localeCompare(b.name, undefined, {sensitivity: "accent"}));
     list.replaceChildren(...vendors.map(v => {
       const item = document.createElement("li");
       item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
