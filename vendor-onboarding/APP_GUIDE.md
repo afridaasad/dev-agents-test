@@ -1,6 +1,7 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are the sign-in and sign-up pages and an empty Dashboard.
+The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, the Team page and password
+links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -11,13 +12,23 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Create a company account** (`#/signup`): fields "Company name", "Your name", "Email", "Password"; button
   "Create account"; link "Sign in".
 - **Dashboard** (`#/dashboard`): for now only an empty-state message.
+- **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
+  with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
+  "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
+  password link", shows a "Password link" box with a "Copy link" button. No email is sent.
+- **Set your password** (the password link, `#/set-password/<token>`): field "New password", button "Save password".
+  Afterwards you are signed out and sign in with the new password.
 
-When signed in, a side menu shows "Dashboard", your name, role and company, and a "Sign out" button. On a narrow
+When signed in, a side menu shows "Dashboard", "Team" (Admins only), your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
-test companies apart. There is no way yet to add Reviewers or Vendors.
+test companies apart. For a Reviewer, add one on the Team page and open the password link. There is no way yet to add
+Vendors.
+
+The last Admin who has a password cannot be removed or made a Reviewer. There is no "forgot password" for someone
+signed out: an Admin creates the link, so a company's only Admin cannot recover a forgotten password.
 
 ## Endpoints
 Paths are relative to the app's address. Bodies are JSON.
@@ -59,6 +70,26 @@ No body. Response 200 `{}`; the sign-in ends.
 ### GET api/auth/me
 - 200 `<user>`
 - 401 `{"error": "Please sign in to continue."}`
+
+### POST api/auth/set-password
+No login needed. Request: `{"token": "<the part of the link after #/set-password/>", "password": "battery-staple-2"}`
+
+- 200 `{}`. The password is set, the person's earlier sign-ins end, and this browser is signed out.
+- 400 `{"error": "...", "fields": {"password": "..."}}` password not 8 to 200 characters; the link is not used up.
+- 400 `{"error": "..."}` the link is unknown, already used, older than 24 hours or replaced by a newer one.
+
+### Team (Admins only; a Reviewer gets 403)
+`<member>` is `{"id": 2, "name": "...", "email": "...", "role": "admin|reviewer", "has_password": false}`. `<link>` is
+`#/set-password/<token>`, to be added to the app's address.
+
+- GET api/team: 200 `{"users": [<member>]}`
+- POST api/team with `{"name": "Rae", "email": "rae@example.test", "role": "reviewer"}`: 201
+  `{"user": <member>, "link": "<link>"}`; 400 with `fields`; 409 with `fields.email` if the email is on the team.
+- POST api/team/{id}/role with `{"role": "admin"}`: 200 `{"user": <member>}`
+- POST api/team/{id}/remove with `{}`: 200 `{}`
+- POST api/team/{id}/reset-link with `{}`: 200 `{"link": "<link>"}`
+
+An id that is not on your company's team gives 404. Taking away the last Admin gives 409. All have `{"error": "..."}`.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

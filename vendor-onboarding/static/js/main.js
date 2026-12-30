@@ -1,10 +1,13 @@
 /* Which page is shown, and who is signed in. */
 import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
+import { clearTeam, loadTeam, setUpTeam } from "./team.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
 const signedInPages = { dashboard: "Dashboard" };
+const adminPages = { ...signedInPages, team: "Team" };
+const LINK = "set-password/"; // followed by the token; open to anyone, signed in or not
 const roles = { admin: "Admin", reviewer: "Reviewer", vendor: "Vendor" };
 let user = null;
 let ready = false;
@@ -23,16 +26,21 @@ function setMenu(open) {
 /* Shows the page named after "#/", or the right one for someone signed in or out. */
 function route(moveFocus) {
   if (!ready) return;
-  const pages = user ? signedInPages : signedOutPages;
+  let pages = signedOutPages;
+  if (user) pages = user.role === "admin" ? adminPages : signedInPages;
   let name = location.hash.replace("#/", "");
-  if (!Object.hasOwn(pages, name)) {
+  const usingLink = name.startsWith(LINK);
+  if (usingLink) {
+    name = "set-password";
+  } else if (!Object.hasOwn(pages, name)) {
     name = Object.keys(pages)[0];
     history.replaceState(null, "", "#/" + name);
   }
   document.querySelectorAll("section[id^=view-]").forEach((view) => {
     view.hidden = view.id !== "view-" + name;
   });
-  byId("sidebar").hidden = !user;
+  byId("sidebar").hidden = !user || usingLink;
+  document.querySelector('[data-nav="team"]').hidden = user?.role !== "admin";
   if (user) {
     byId("account-name").textContent = user.name;
     byId("account-detail").textContent = roles[user.role] + ", " + user.company.name;
@@ -42,8 +50,10 @@ function route(moveFocus) {
     else link.removeAttribute("aria-current");
   });
   setMenu(false);
-  document.title = pages[name] + " · Vendor Onboarding";
+  document.title = (usingLink ? "Set your password" : pages[name]) + " · Vendor Onboarding";
   if (moveFocus) byId("view-" + name).querySelector("h1").focus();
+  clearTeam();
+  if (name === "team") loadTeam();
 }
 
 /* After signing in or out: forget what was typed and go to the first page. */
@@ -58,6 +68,18 @@ function changeUser(next, notice) {
   byId("notice").textContent = notice;
   history.replaceState(null, "", user ? "#/dashboard" : "#/signin");
   route(true);
+}
+
+/* The signed-in person's role changed: read it again and show what they may now see. */
+async function refreshUser() {
+  try {
+    user = await api("auth/me");
+  } catch (error) {
+    if (error.status === 401) changeUser(null, "Please sign in to continue.");
+    else showPageError(error.message, false);
+    return;
+  }
+  route(false);
 }
 
 async function start() {
@@ -93,6 +115,19 @@ onSubmit(byId("signin-form"), async (details) => {
 onSubmit(byId("signup-form"), async (details) => {
   const person = await api("auth/signup", details);
   changeUser(person, "Your company account is ready.");
+});
+
+onSubmit(byId("set-password-form"), async (details) => {
+  details.token = location.hash.replace("#/" + LINK, "");
+  await api("auth/set-password", details);
+  changeUser(null, "Your password is saved. Sign in with it.");
+});
+
+setUpTeam({
+  currentUser: () => user,
+  refreshUser,
+  signedOut: (notice) => changeUser(null, notice),
+  notify: (notice) => { byId("notice").textContent = notice; },
 });
 
 /* A different email or password may belong to different companies. */

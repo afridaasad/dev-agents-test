@@ -86,7 +86,7 @@ a { color: var(--primary); }
 .field label { display: block; margin-bottom: var(--gap-1); font-weight: 600; }
 fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); }
 fieldset.field label { font-weight: 400; }
-input[type="text"], input[type="email"], input[type="password"] {
+input[type="text"], input[type="email"], input[type="password"], select {
   width: 100%;
   padding: var(--gap-2);
   border: 1px solid var(--border);
@@ -95,7 +95,7 @@ input[type="text"], input[type="email"], input[type="password"] {
   color: var(--text);
   font: inherit;
 }
-input[aria-invalid="true"] { border: 2px solid var(--danger); }
+input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(--danger); }
 .hint, .field-error { margin: var(--gap-1) 0 0; font-size: var(--small); }
 .hint { color: var(--muted); }
 .field-error { color: var(--danger); }
@@ -114,6 +114,26 @@ input[aria-invalid="true"] { border: 2px solid var(--danger); }
 .button:disabled { opacity: 0.6; cursor: wait; }
 .button.quiet { background: transparent; border-color: var(--side-text); color: var(--side-text); }
 .button.quiet:hover { background: var(--side-active); }
+.button.secondary { background: var(--surface); color: var(--primary); }
+.button.danger { background: var(--surface); border-color: var(--danger); color: var(--danger); }
+.button.secondary:hover { background: var(--bg); }
+.button.danger:hover { background: var(--danger-bg); }
+
+h2 { font-size: var(--normal); margin: 0 0 var(--gap-3); }
+.page { max-width: 48rem; margin: 0 auto; }
+.page .card { margin-bottom: var(--gap-3); }
+.people { margin: 0; padding: 0; list-style: none; }
+.person { margin: 0 0 var(--gap-3); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--gap-2); }
+.actions select { width: auto; }
+.label {
+  display: inline-block;
+  padding: 0 var(--gap-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  font-size: var(--small);
+}
+.label.waiting { border-style: dashed; color: var(--muted); }
 
 .loading, .empty { color: var(--muted); }
 .loading { text-align: center; padding: var(--gap-5); }

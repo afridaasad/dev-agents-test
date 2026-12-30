@@ -5,7 +5,7 @@ export function showErrors(form, message, fields = {}) {
   box.textContent = message;
   box.hidden = !message;
   let first;
-  for (const input of form.querySelectorAll("input[aria-describedby]")) {
+  for (const input of form.querySelectorAll("input[aria-describedby], select[aria-describedby]")) {
     const text = fields[input.name] || "";
     document.getElementById(input.id + "-error").textContent = text;
     input.setAttribute("aria-invalid", text ? "true" : "false");

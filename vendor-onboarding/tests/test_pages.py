@@ -198,6 +198,36 @@ def test_each_field_has_a_label_and_a_place_for_its_error_beside_it(page, form, 
     assert [attrs for tag, attrs in inside if tag == "button" and attrs.get("type", "submit") == "submit"]
 
 
+# Team and password links
+
+@pytest.mark.parametrize("form, fields", [
+    ("team-form", {"name": ("input", "text"), "email": ("input", "email"), "role": ("select", None)}),
+    ("set-password-form", {"password": ("input", "password")}),
+])
+def test_team_forms_have_labels_and_a_place_for_errors(page, form, fields):
+    inside = [(tag, attrs) for tag, attrs, owner in page.tags if owner == form]
+    assert inside, f"{form} is missing"
+    controls = {attrs.get("name"): (tag, attrs) for tag, attrs in inside if tag in ("input", "select")}
+    labelled = {attrs.get("for") for tag, attrs in inside if tag == "label"}
+    ids = {attrs.get("id") for _, attrs in inside}
+    for name, (tag, kind) in fields.items():
+        found, attrs = controls[name]
+        assert found == tag
+        assert kind is None or attrs.get("type", "text") == kind
+        assert attrs["id"] in labelled
+        assert set(attrs["aria-describedby"].split()) <= ids
+
+
+def test_the_team_page_is_in_the_menu(page):
+    assert "#/team" in {link.get("href") for link in page.all("a")}
+
+
+def test_the_scripts_manage_the_team_and_confirm_removal(served):
+    code = scripts(served)
+    for word in ("set-password", "reset-link", "remove", "confirm"):
+        assert word in code, word
+
+
 def test_ids_are_not_repeated(page):
     ids = [attrs["id"] for _, attrs, _ in page.tags if "id" in attrs]
     assert len(ids) == len(set(ids))

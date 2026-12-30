@@ -19,6 +19,7 @@
       <div id="menu" class="menu">
         <nav aria-label="Main">
           <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+          <a href="#/team" data-nav="team" hidden>Team</a>
         </nav>
         <div class="account">
           <p id="account-name" class="account-name"></p>
@@ -96,6 +97,71 @@
         <div class="card empty">
           <p><strong>There is nothing to show yet.</strong></p>
           <p>Your account is ready. Adding vendors is not available yet.</p>
+        </div>
+      </section>
+
+      <section id="view-set-password" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Set your password</h1>
+        <form id="set-password-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="new-password">New password</label>
+            <input id="new-password" name="password" type="password" autocomplete="new-password" aria-describedby="new-password-hint new-password-error">
+            <p id="new-password-hint" class="hint">At least 8 characters.</p>
+            <p id="new-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Save password</button>
+        </form>
+        <p><a href="#/signin">Back to the app</a></p>
+      </section>
+
+      <section id="view-team" class="page" hidden>
+        <h1 tabindex="-1">Team</h1>
+
+        <div id="link-box" class="card" hidden>
+          <div class="field">
+            <label for="link-url">Password link</label>
+            <input id="link-url" type="text" readonly aria-describedby="link-help">
+            <p id="link-help" class="hint"></p>
+          </div>
+          <button type="button" id="copy-button" class="button">Copy link</button>
+          <p id="copy-result" class="hint" role="status"></p>
+        </div>
+
+        <div id="team-loading" class="loading" role="status" hidden>Loading the team…</div>
+        <div id="team-error" class="error" role="alert" hidden>
+          <p id="team-error-text"></p>
+          <button type="button" id="team-retry" class="button">Try again</button>
+        </div>
+        <p id="team-empty" class="card empty" hidden>You are the only one on the team. Use the form below to add a Reviewer or another Admin.</p>
+        <ul id="team-list" class="people" aria-label="Team members"></ul>
+
+        <div class="card">
+          <h2>Add a team member</h2>
+          <form id="team-form" novalidate>
+            <p class="error form-error" role="alert" hidden></p>
+            <div class="field">
+              <label for="team-name">Name</label>
+              <input id="team-name" name="name" type="text" autocomplete="off" aria-describedby="team-name-error">
+              <p id="team-name-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="team-email">Email</label>
+              <input id="team-email" name="email" type="email" autocomplete="off" aria-describedby="team-email-error">
+              <p id="team-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="team-role">Role</label>
+              <select id="team-role" name="role" aria-describedby="team-role-hint team-role-error">
+                <option value="reviewer">Reviewer</option>
+                <option value="admin">Admin</option>
+              </select>
+              <p id="team-role-hint" class="hint">A Reviewer reviews documents. An Admin can also manage logins.</p>
+              <p id="team-role-error" class="field-error"></p>
+            </div>
+            <button type="submit" class="button">Add member</button>
+          </form>
         </div>
       </section>
     </main>

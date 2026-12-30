@@ -40,7 +40,7 @@ def password_matches(password, stored):
 
 
 def hash_token(token):
-    return hashlib.sha256(token.encode()).hexdigest()
+    return hashlib.sha256(token.encode("utf-8", "surrogatepass")).hexdigest()
 
 
 def current_user(request: Request):
@@ -96,24 +96,35 @@ class SignUp(BaseModel):
     password: str = ""
 
 
-def _sign_up_errors(company_name, name, email, password):
-    errors = {}
-    for field, value, label in (("company_name", company_name, "your company name"), ("name", name, "your name")):
-        if not value or len(value) > 200 or not value.isprintable():
-            errors[field] = f"Enter {label}, up to 200 characters."
+def name_error(value, label):
+    if not value or len(value) > 200 or not value.isprintable():
+        return f"Enter {label}, up to 200 characters."
+    return None
+
+
+def email_error(email):
     if len(email) > 254 or not email.isprintable() or not EMAIL.fullmatch(email):
-        errors["email"] = "Enter an email address, like name@company.com."
-    if not 8 <= len(password) <= 200:
-        errors["password"] = "Use a password of 8 to 200 characters."
-    return errors
+        return "Enter an email address, like name@company.com."
+    return None
+
+
+def password_error(password):
+    return None if 8 <= len(password) <= 200 else "Use a password of 8 to 200 characters."
+
+
+def refuse_bad_fields(errors):
+    """Takes {field: message or None} and turns the request down if any field has a message."""
+    errors = {field: message for field, message in errors.items() if message}
+    if errors:
+        raise Refused(400, "Check the marked fields and try again.", fields=errors)
 
 
 @router.post("/signup", status_code=201)
 def sign_up(details: SignUp, request: Request, response: Response):
     company_name, name, email = (value.strip() for value in (details.company_name, details.name, details.email))
-    errors = _sign_up_errors(company_name, name, email, details.password)
-    if errors:
-        raise Refused(400, "Check the marked fields and try again.", fields=errors)
+    refuse_bad_fields({"company_name": name_error(company_name, "your company name"),
+                       "name": name_error(name, "your name"), "email": email_error(email),
+                       "password": password_error(details.password)})
     password_hash = hash_password(details.password)  # slow on purpose, so done before taking a connection
     with db.connect() as conn:
         company_id = conn.execute("INSERT INTO companies (name) VALUES (%s) RETURNING id",
@@ -165,6 +176,33 @@ def sign_in(details: SignIn, request: Request, response: Response):
         token = _new_session(conn, user["id"])
     _set_cookie(request, response, token)
     return _public(user)
+
+
+class SetPassword(BaseModel):
+    token: str = ""
+    password: str = ""
+
+
+@router.post("/set-password")
+def set_password(details: SetPassword, request: Request, response: Response):
+    """Uses up a reset or new-member link. Every earlier sign-in of that person ends."""
+    refuse_bad_fields({"password": password_error(details.password)})
+    password_hash = hash_password(details.password)
+    with db.connect() as conn:
+        # Marking it used in the same statement that checks it means it cannot be used twice at once.
+        link = conn.execute(
+            "UPDATE password_links l SET used_at = now() FROM users u"
+            " WHERE l.token_hash = %s AND l.kind IN ('reset', 'set-password') AND l.used_at IS NULL"
+            " AND l.expires_at > now() AND u.id = l.user_id AND u.removed_at IS NULL RETURNING l.user_id",
+            (hash_token(details.token),)).fetchone()
+        if not link:
+            raise Refused(400, "This link does not work any more. Ask your company's admin for a new one.")
+        conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", (password_hash, link["user_id"]))
+        # Also signs this browser out, whoever was using it.
+        conn.execute("DELETE FROM sessions WHERE user_id = %s OR token_hash = %s",
+                     (link["user_id"], hash_token(request.cookies.get(COOKIE, ""))))
+    response.delete_cookie(COOKIE, path="/")
+    return {}
 
 
 @router.post("/signout")
