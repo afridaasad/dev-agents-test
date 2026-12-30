@@ -98,6 +98,15 @@ def test_multiply_rejects_bad_input(client, params):
     assert response.text == '{"error":"a and b must be numbers"}'
 
 
+def test_vendor_page_heading_says_our_suppliers(client):
+    response = client.get("/")
+    assert response.status_code == 200
+    tags = Tags(response.text).found
+    assert [t["text"] for t in tags if t["tag"] == "h1"] == ["Our Suppliers"]
+    assert [t["text"] for t in tags if t["tag"] == "title"] == ["Mini Vendor List"]
+    assert [t["text"] for t in tags if t["tag"] == "button"] == ["Add vendor"]
+
+
 def test_calculator_page_has_boxes_button_and_result_line(client):
     response = client.get("/calculator")
     assert response.status_code == 200 and response.headers["content-type"].startswith("text/html")
