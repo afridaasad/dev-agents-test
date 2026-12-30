@@ -8,6 +8,7 @@ from pydantic import BaseModel
 import auth
 import db
 import status
+import versions
 
 # The same list is offered on the pages (static/index.html).
 TRADES = ("Carpentry", "Concrete", "Drywall", "Electrical", "Excavation", "Flooring", "HVAC", "Landscaping",
@@ -53,7 +54,7 @@ def _duplicate_email():
 def _vendor(conn, company_id, vendor_id, lock=False):
     """A vendor of this company that is not removed. With lock, it is held until the change is saved."""
     vendor = conn.execute(
-        "SELECT id, company_name, contact_name, email, phone, trade FROM vendors"
+        "SELECT id, company_name, contact_name, email, phone, trade, address, tax_id, trades FROM vendors"
         " WHERE id = %s AND company_id = %s AND removed_at IS NULL" + (" FOR UPDATE" if lock else ""),
         (vendor_id, company_id)).fetchone()
     if not vendor:
@@ -88,7 +89,11 @@ def view_vendor(vendor_id: int, user=Depends(auth.require("admin", "reviewer")))
         vendor = _vendor(conn, user["company_id"], vendor_id)
         email_editable = not _has_password(conn, vendor_id)
         worked_out = status.of(conn, vendor_id)
-    return {"vendor": {**vendor, "email_editable": email_editable, "status": worked_out}}
+        documents = versions.of(conn, vendor_id)
+        history = conn.execute("SELECT who, what, at FROM history WHERE vendor_id = %s ORDER BY id DESC",
+                               (vendor_id,)).fetchall()
+    return {"vendor": {**vendor, "email_editable": email_editable, "status": worked_out},
+            "documents": documents, "history": history}
 
 
 @router.post("/{vendor_id}")

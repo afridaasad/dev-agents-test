@@ -118,6 +118,7 @@ function card(version) {
   item.append(
     element("h2", {}, name),
     element("p", {}, element("a", { href: `api/documents/${version.id}/file` }, version.file_name), detail),
+    element("p", {}, element("a", { href: "#/vendor/" + version.vendor_id }, `Open ${version.company_name}'s page`)),
     element("p", {}, approve),
     form);
   return item;

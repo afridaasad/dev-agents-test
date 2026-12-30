@@ -9,6 +9,18 @@ let documents = []; // every version, newest first
 const KINDS = { insurance: "insurance certificate", w9: "W-9", safety: "signed safety form" };
 const LIMIT = 10 * 1024 * 1024;
 
+/* The coloured label saying where one version stands. */
+export function decisionLabel(version) {
+  const [text, style] = {
+    approved: ["Approved", "status-approved"],
+    rejected: ["Rejected", "status-changes-needed"],
+  }[version.decision] || ["Waiting for review", "status-waiting-for-review"];
+  const label = document.createElement("span");
+  label.className = "label " + style;
+  label.textContent = text;
+  return label;
+}
+
 function showDocuments() {
   for (const kind of Object.keys(KINDS)) {
     const versions = documents.filter((version) => version.kind === kind);
@@ -25,16 +37,7 @@ function showDocuments() {
       if (version.expires_on) detail += ", expires " + version.expires_on;
       item.append(label, " ", link, detail);
       // An earlier version that nobody decided is not waiting for anything.
-      if (version.decision || !index) {
-        const [text, style] = {
-          approved: ["Approved", "status-approved"],
-          rejected: ["Rejected", "status-changes-needed"],
-        }[version.decision] || ["Waiting for review", "status-waiting-for-review"];
-        const decision = document.createElement("span");
-        decision.className = "label " + style;
-        decision.textContent = text;
-        item.append(" ", decision);
-      }
+      if (version.decision || !index) item.append(" ", decisionLabel(version));
       if (version.reason) {
         const reason = document.createElement("p");
         reason.className = "reason";

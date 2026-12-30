@@ -10,6 +10,7 @@ import auth
 import db
 import portal
 import vendors
+import versions
 
 router = APIRouter(prefix="/api")
 
@@ -27,7 +28,6 @@ TYPES = {
     "jpg": (b"\xff\xd8\xff", "image/jpeg"),
     "jpeg": (b"\xff\xd8\xff", "image/jpeg"),
 }
-SHOWN = "id, kind, file_name, expires_on, uploaded_at, decision, reason"
 
 
 def _safe_name(name):
@@ -69,8 +69,7 @@ def _date(text):
 def own_documents(user=Depends(auth.require("vendor"))):
     with db.connect() as conn:
         portal.own_record(conn, user)
-        return {"documents": conn.execute(
-            f"SELECT {SHOWN} FROM documents WHERE vendor_id = %s ORDER BY id DESC", (user["vendor_id"],)).fetchall()}
+        return {"documents": versions.of(conn, user["vendor_id"])}
 
 
 @router.post("/portal/documents/{kind}", status_code=201)
@@ -89,7 +88,7 @@ def upload(kind: str, file: UploadFile | None = File(None), expires_on: str = Fo
         portal.own_record(conn, user, lock=True)  # so this cannot cross with a removal
         document = conn.execute(
             "INSERT INTO documents (vendor_id, kind, file_name, content_type, content, expires_on, uploaded_by)"
-            f" VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {SHOWN}",
+            f" VALUES (%s, %s, %s, %s, %s, %s, %s) RETURNING {versions.SHOWN}",
             (user["vendor_id"], kind, name, content_type, content, expires, user["id"])).fetchone()
         vendors.record(conn, user, user["vendor_id"], "Uploaded the " + KINDS[kind])
     return {"document": document}
@@ -126,7 +125,7 @@ def _decide(user, document_id, decision, reason=None):
         document = conn.execute(
             "UPDATE documents d SET decision = %s, reason = %s, decided_by = %s, decided_at = now()"
             " WHERE d.id = %s AND d.decision IS NULL AND NOT EXISTS (SELECT 1 FROM documents n"
-            f" WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind AND n.id > d.id) RETURNING {SHOWN}",
+            f" WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind AND n.id > d.id) RETURNING {versions.SHOWN}",
             (decision, reason, user["id"], document_id)).fetchone()
         if not document:
             raise auth.Refused(409, "This document has already been decided, or the vendor has uploaded a newer"

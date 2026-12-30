@@ -15,9 +15,13 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Vendors** (`#/vendors`, Admins only for now): "Add a vendor" has "Company name", "Contact name", "Email", "Phone",
   "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or
   remove <company name>" opens its page. There is no vendor list yet, so that link (or the address) is the only way
-  there, and the change history cannot be seen on screen.
-- **Vendor** (`#/vendor/<id>`, Admins only for now): at the top, "Status:" with a coloured label (see "Vendor status"
-  below); it is as of when the page was opened. "Edit details" has the same five fields and the button
+  there for an Admin, apart from the Review queue.
+- **Vendor** (`#/vendor/<id>`, Admins and Reviewers): at the top, "Status:" with a coloured label (see "Vendor status"
+  below). "Profile" shows the company details, address, tax ID and trades ("Not filled in yet" when empty).
+  "Documents" lists every uploaded version, newest first, marked "Current version" or "Earlier version", with its
+  decision and reason; the file name downloads it. "History" lists every change, newest first: when, who, what. A
+  Reviewer sees only these, with the link "Back to Review queue". An Admin also has the link "Back to Vendors" and the
+  following. "Edit details" has the same five fields and the button
   "Save changes". "Email" is read-only once the vendor has set a password. "Remove vendor" asks for confirmation,
   then returns to Vendors. "Invite link" has the button "Create invite link", which shows an "Invite link" box with a
   "Copy link" button. Once the vendor has set a password, the button is replaced by a message.
@@ -34,10 +38,11 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   current version also shows "Waiting for review", "Approved" or "Rejected" (with "Reason: ..."); an earlier version
   shows its decision if it had one.
 - **Review queue** (`#/review`, Admins and Reviewers): one card for each newest version waiting for a decision, oldest
-  first, headed "<document> from <company name>". The file name downloads it. Buttons "Approve" and "Reject"; rejecting
+  first, headed "<document> from <company name>". The file name downloads it, and "Open <company name>'s page" goes to
+  the vendor. Buttons "Approve" and "Reject"; rejecting
   needs "Reason for rejecting (the vendor sees it)". Both ask for confirmation, and a decision cannot be changed. A
   message confirms it and the card goes. If someone else decided it, or a newer version arrived, a message says so and
-  the queue is loaded again. Staff can open documents on screen only from here.
+  the queue is loaded again.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -148,8 +153,10 @@ Painting, Plumbing, Roofing, Steel, Other.
 
 ### One vendor
 - GET api/vendors/{id} (Admin or Reviewer): 200
-  `{"vendor": {"id": 3, ...the five details, "email_editable": true, "status": "Invited"}}`. `status` is one of those
-  under "Vendor status".
+  `{"vendor": {"id": 3, ...the five details, "address": "", "tax_id": "", "trades": [], "email_editable": true,
+  "status": "Invited"}, "documents": [<document>], "history": [{"who": "Ada Admin", "what": "Added the vendor",
+  "at": "<date and time>"}]}`. `status` is one of those under "Vendor status"; `<document>` is as under "Documents".
+  Both lists are newest first and complete.
 - POST api/vendors/{id} (Admin) with all five details, as for adding: 200 `{"vendor": {...}}`; 400 with `fields`; 409
   with `fields.email` if another vendor has the email, or if it is changed after the vendor has set a password. What
   changed is recorded in the history; saving without a change records nothing.

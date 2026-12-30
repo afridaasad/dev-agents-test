@@ -108,6 +108,7 @@ textarea { resize: vertical; }
 .known { margin: 0; }
 .known dt { font-weight: 600; }
 .known dd { margin: 0 0 var(--gap-2); }
+.known dd.lines { white-space: pre-line; }
 .versions { margin: 0 0 var(--gap-3); padding: 0; list-style: none; }
 .versions li { margin: 0 0 var(--gap-2); }
 .reason { margin: var(--gap-1) 0 0; white-space: pre-line; }

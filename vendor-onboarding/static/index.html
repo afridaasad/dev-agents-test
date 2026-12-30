@@ -171,7 +171,7 @@
 
       <section id="view-vendor" class="page" hidden>
         <h1 tabindex="-1">Vendor</h1>
-        <p><a href="#/vendors">Back to Vendors</a></p>
+        <p><a id="vendor-back" href="#/vendors">Back to Vendors</a></p>
 
         <div id="vendor-loading" class="loading" role="status" hidden>Loading the vendor…</div>
         <div id="vendor-error" class="error" role="alert" hidden>
@@ -182,6 +182,24 @@
         <div id="vendor-details" hidden>
           <p>Status: <span id="vendor-status" class="label"></span></p>
 
+          <div class="card">
+            <h2>Profile</h2>
+            <dl id="vendor-profile" class="known"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Documents</h2>
+            <p id="vendor-documents-empty" class="hint" hidden>No documents yet. They appear here when the vendor uploads them from their invite login.</p>
+            <ul id="vendor-documents" class="versions" aria-label="Documents"></ul>
+          </div>
+
+          <div class="card">
+            <h2>History</h2>
+            <p id="vendor-history-empty" class="hint" hidden>No changes recorded yet. Changes to this vendor will appear here.</p>
+            <ul id="vendor-history" class="versions" aria-label="Change history"></ul>
+          </div>
+
+          <div id="vendor-admin">
           <div class="card">
             <h2>Invite link</h2>
             <p id="invite-help"></p>
@@ -251,6 +269,7 @@
             <h2>Remove vendor</h2>
             <p>The vendor can no longer sign in. Its records are kept.</p>
             <button type="button" id="vendor-remove" class="button danger">Remove vendor</button>
+          </div>
           </div>
         </div>
       </section>

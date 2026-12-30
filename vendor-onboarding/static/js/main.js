@@ -36,8 +36,8 @@ function route(moveFocus) {
   let name = location.hash.replace("#/", "");
   const usingInvite = name.startsWith(INVITE);
   const usingLink = usingInvite || name.startsWith(LINK);
-  // One vendor's page, "vendor/<id>". It belongs to Vendors in the menu.
-  const vendorId = user?.role === "admin" ? /^vendor\/(\d+)$/.exec(name)?.[1] : undefined;
+  // One vendor's page, "vendor/<id>", for staff. In the menu it belongs to Vendors, or for a Reviewer the queue.
+  const vendorId = user && user.role !== "vendor" ? /^vendor\/(\d+)$/.exec(name)?.[1] : undefined;
   if (usingLink) {
     name = usingInvite ? "invite" : "set-password";
   } else if (vendorId) {
@@ -58,7 +58,8 @@ function route(moveFocus) {
     byId("account-detail").textContent = roles[user.role] + ", " + user.company.name;
   }
   document.querySelectorAll("[data-nav]").forEach((link) => {
-    if (link.dataset.nav === (vendorId ? "vendors" : name)) link.setAttribute("aria-current", "page");
+    const section = vendorId ? (user.role === "admin" ? "vendors" : "review") : name;
+    if (link.dataset.nav === section) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   setMenu(false);
