@@ -27,8 +27,8 @@ def record(conn, user, vendor_id, what):
                  (user["company_id"], vendor_id, user["id"], user["name"], what))
 
 
-@router.post("", status_code=201)
-def add_vendor(details: NewVendor, user=Depends(auth.require("admin"))):
+def _checked(details):
+    """The details without surrounding spaces, or a refusal that marks every bad field."""
     vendor = {field: value.strip() for field, value in details.model_dump().items()}
     auth.refuse_bad_fields({
         "company_name": auth.name_error(vendor["company_name"], "the company name"),
@@ -37,6 +37,34 @@ def add_vendor(details: NewVendor, user=Depends(auth.require("admin"))):
         "phone": auth.name_error(vendor["phone"], "a phone number"),
         "trade": None if vendor["trade"] in TRADES else "Choose a trade from the list.",
     })
+    return vendor
+
+
+def _duplicate_email():
+    message = "You already have a vendor with this email. Use a different email."
+    return auth.Refused(409, message, fields={"email": message})
+
+
+def _vendor(conn, company_id, vendor_id, lock=False):
+    """A vendor of this company that is not removed. With lock, it is held until the change is saved."""
+    vendor = conn.execute(
+        "SELECT id, company_name, contact_name, email, phone, trade FROM vendors"
+        " WHERE id = %s AND company_id = %s AND removed_at IS NULL" + (" FOR UPDATE" if lock else ""),
+        (vendor_id, company_id)).fetchone()
+    if not vendor:
+        raise auth.Refused(404, "This vendor was not found. It may have been removed.")
+    return vendor
+
+
+def _has_password(conn, vendor_id):
+    """Whether the vendor is past being invited: they sign in with their email from then on."""
+    return conn.execute("SELECT 1 FROM users WHERE vendor_id = %s AND removed_at IS NULL"
+                        " AND password_hash IS NOT NULL", (vendor_id,)).fetchone() is not None
+
+
+@router.post("", status_code=201)
+def add_vendor(details: NewVendor, user=Depends(auth.require("admin"))):
+    vendor = _checked(details)
     try:
         with db.connect() as conn:
             vendor_id = conn.execute(
@@ -45,6 +73,51 @@ def add_vendor(details: NewVendor, user=Depends(auth.require("admin"))):
                 " RETURNING id", {**vendor, "owner": user["company_id"]}).fetchone()["id"]
             record(conn, user, vendor_id, "Added the vendor")
     except psycopg.errors.UniqueViolation:
-        message = "You already have a vendor with this email. Use a different email."
-        raise auth.Refused(409, message, fields={"email": message}) from None
+        raise _duplicate_email() from None
     return {"vendor": {"id": vendor_id, **vendor}}
+
+
+@router.get("/{vendor_id}")
+def view_vendor(vendor_id: int, user=Depends(auth.require("admin", "reviewer"))):
+    with db.connect() as conn:
+        vendor = _vendor(conn, user["company_id"], vendor_id)
+        email_editable = not _has_password(conn, vendor_id)
+    return {"vendor": {**vendor, "email_editable": email_editable}}
+
+
+@router.post("/{vendor_id}")
+def edit_vendor(vendor_id: int, details: NewVendor, user=Depends(auth.require("admin"))):
+    vendor = _checked(details)
+    try:
+        with db.connect() as conn:
+            old = _vendor(conn, user["company_id"], vendor_id, lock=True)
+            changed = [field for field in vendor if vendor[field] != old[field]]
+            if "email" in changed and _has_password(conn, vendor_id):
+                message = "This vendor already signs in with this email, so it cannot be changed."
+                raise auth.Refused(409, message, fields={"email": message})
+            if changed:
+                conn.execute(
+                    "UPDATE vendors SET company_name = %(company_name)s, contact_name = %(contact_name)s,"
+                    " email = %(email)s, phone = %(phone)s, trade = %(trade)s WHERE id = %(id)s",
+                    {**vendor, "id": vendor_id})
+                names = ", ".join(field.replace("_", " ") for field in changed)
+                record(conn, user, vendor_id, "Changed: " + names)
+    except psycopg.errors.UniqueViolation:
+        raise _duplicate_email() from None
+    return {"vendor": {"id": vendor_id, **vendor}}
+
+
+@router.post("/{vendor_id}/remove")
+def remove_vendor(vendor_id: int, user=Depends(auth.require("admin"))):
+    """Keeps the records. The vendor's sign-in and unused links end, and the email is free again."""
+    with db.connect() as conn:
+        _vendor(conn, user["company_id"], vendor_id, lock=True)
+        conn.execute("UPDATE vendors SET removed_at = now() WHERE id = %s", (vendor_id,))
+        conn.execute("DELETE FROM sessions WHERE user_id IN (SELECT id FROM users WHERE vendor_id = %s)",
+                     (vendor_id,))
+        conn.execute("DELETE FROM password_links WHERE used_at IS NULL AND (vendor_id = %s"
+                     " OR user_id IN (SELECT id FROM users WHERE vendor_id = %s))", (vendor_id, vendor_id))
+        conn.execute("UPDATE users SET removed_at = now() WHERE vendor_id = %s AND removed_at IS NULL",
+                     (vendor_id,))
+        record(conn, user, vendor_id, "Removed the vendor")
+    return {}

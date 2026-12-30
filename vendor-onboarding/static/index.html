@@ -104,6 +104,7 @@
       <section id="view-vendors" class="page" hidden>
         <h1 tabindex="-1">Vendors</h1>
         <p class="card empty">Add a vendor with the form below. The list of vendors is not available yet.</p>
+        <p id="vendor-added" class="card" hidden><a id="vendor-added-link" href="#/vendors"></a></p>
 
         <div class="card">
           <h2>Add a vendor</h2>
@@ -152,6 +153,75 @@
             </div>
             <button type="submit" class="button">Add vendor</button>
           </form>
+        </div>
+      </section>
+
+      <section id="view-vendor" class="page" hidden>
+        <h1 tabindex="-1">Vendor</h1>
+        <p><a href="#/vendors">Back to Vendors</a></p>
+
+        <div id="vendor-loading" class="loading" role="status" hidden>Loading the vendor…</div>
+        <div id="vendor-error" class="error" role="alert" hidden>
+          <p id="vendor-error-text"></p>
+          <button type="button" id="vendor-retry" class="button">Try again</button>
+        </div>
+
+        <div id="vendor-details" hidden>
+          <div class="card">
+            <h2>Edit details</h2>
+            <form id="vendor-edit-form" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="vendor-edit-company">Company name</label>
+                <input id="vendor-edit-company" name="company_name" type="text" autocomplete="off" aria-describedby="vendor-edit-company-error">
+                <p id="vendor-edit-company-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-contact">Contact name</label>
+                <input id="vendor-edit-contact" name="contact_name" type="text" autocomplete="off" aria-describedby="vendor-edit-contact-error">
+                <p id="vendor-edit-contact-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-email">Email</label>
+                <input id="vendor-edit-email" name="email" type="email" autocomplete="off" aria-describedby="vendor-edit-email-hint vendor-edit-email-error">
+                <p id="vendor-edit-email-hint" class="hint"></p>
+                <p id="vendor-edit-email-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-phone">Phone</label>
+                <input id="vendor-edit-phone" name="phone" type="tel" autocomplete="off" aria-describedby="vendor-edit-phone-error">
+                <p id="vendor-edit-phone-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-trade">Trade</label>
+                <select id="vendor-edit-trade" name="trade" aria-describedby="vendor-edit-trade-error">
+                  <option value="">Choose a trade</option>
+                  <option value="Carpentry">Carpentry</option>
+                  <option value="Concrete">Concrete</option>
+                  <option value="Drywall">Drywall</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Excavation">Excavation</option>
+                  <option value="Flooring">Flooring</option>
+                  <option value="HVAC">HVAC</option>
+                  <option value="Landscaping">Landscaping</option>
+                  <option value="Masonry">Masonry</option>
+                  <option value="Painting">Painting</option>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Roofing">Roofing</option>
+                  <option value="Steel">Steel</option>
+                  <option value="Other">Other</option>
+                </select>
+                <p id="vendor-edit-trade-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Save changes</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Remove vendor</h2>
+            <p>The vendor can no longer sign in. Its records are kept.</p>
+            <button type="button" id="vendor-remove" class="button danger">Remove vendor</button>
+          </div>
         </div>
       </section>
 

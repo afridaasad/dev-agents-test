@@ -2,7 +2,7 @@
 import { api } from "./api.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
-import { setUpVendors } from "./vendors.js";
+import { clearVendor, loadVendor, setUpVendors } from "./vendors.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
@@ -31,8 +31,12 @@ function route(moveFocus) {
   if (user) pages = user.role === "admin" ? adminPages : signedInPages;
   let name = location.hash.replace("#/", "");
   const usingLink = name.startsWith(LINK);
+  // One vendor's page, "vendor/<id>". It belongs to Vendors in the menu.
+  const vendorId = user?.role === "admin" ? /^vendor\/(\d+)$/.exec(name)?.[1] : undefined;
   if (usingLink) {
     name = "set-password";
+  } else if (vendorId) {
+    name = "vendor";
   } else if (!Object.hasOwn(pages, name)) {
     name = Object.keys(pages)[0];
     history.replaceState(null, "", "#/" + name);
@@ -49,14 +53,19 @@ function route(moveFocus) {
     byId("account-detail").textContent = roles[user.role] + ", " + user.company.name;
   }
   document.querySelectorAll("[data-nav]").forEach((link) => {
-    if (link.dataset.nav === name) link.setAttribute("aria-current", "page");
+    if (link.dataset.nav === (vendorId ? "vendors" : name)) link.setAttribute("aria-current", "page");
     else link.removeAttribute("aria-current");
   });
   setMenu(false);
-  document.title = (usingLink ? "Set your password" : pages[name]) + " · Vendor Onboarding";
+  let title = pages[name];
+  if (usingLink) title = "Set your password";
+  else if (vendorId) title = "Vendor";
+  document.title = title + " · Vendor Onboarding";
   if (moveFocus) byId("view-" + name).querySelector("h1").focus();
   clearTeam();
+  clearVendor();
   if (name === "team") loadTeam();
+  if (vendorId) loadVendor(vendorId);
 }
 
 /* After signing in or out: forget what was typed and go to the first page. */
@@ -131,6 +140,11 @@ const pageHandlers = {
   refreshUser,
   signedOut: (notice) => changeUser(null, notice),
   notify: (notice) => { byId("notice").textContent = notice; },
+  // Unlike following a link, this does not clear a notice set straight afterwards.
+  open: (name) => {
+    history.replaceState(null, "", "#/" + name);
+    route(true);
+  },
 };
 setUpTeam(pageHandlers);
 setUpVendors(pageHandlers);

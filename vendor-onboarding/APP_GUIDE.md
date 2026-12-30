@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding a vendor, the Team
-page and password links.
+The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
+a vendor, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -13,8 +13,12 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   "Create account"; link "Sign in".
 - **Dashboard** (`#/dashboard`): for now only an empty-state message.
 - **Vendors** (`#/vendors`, Admins only for now): "Add a vendor" has "Company name", "Contact name", "Email", "Phone",
-  "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added. There is no vendor list
-  or vendor page yet, so neither added vendors nor the change history can be seen on screen.
+  "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or
+  remove <company name>" opens its page. There is no vendor list yet, so that link (or the address) is the only way
+  there, and the change history cannot be seen on screen.
+- **Vendor** (`#/vendor/<id>`, Admins only for now): "Edit details" has the same five fields and the button
+  "Save changes". "Email" is read-only once the vendor has set a password. "Remove vendor" asks for confirmation,
+  then returns to Vendors.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -106,6 +110,16 @@ Painting, Plumbing, Roofing, Steel, Other.
   and phone have up to 200 characters.
 - 409 `{"error": "...", "fields": {"email": "..."}}` your company already has a vendor with this email (capitals are
   ignored). Another company may use the same email.
+
+### One vendor
+- GET api/vendors/{id} (Admin or Reviewer): 200 `{"vendor": {"id": 3, ...the five details, "email_editable": true}}`
+- POST api/vendors/{id} (Admin) with all five details, as for adding: 200 `{"vendor": {...}}`; 400 with `fields`; 409
+  with `fields.email` if another vendor has the email, or if it is changed after the vendor has set a password. What
+  changed is recorded in the history; saving without a change records nothing.
+- POST api/vendors/{id}/remove (Admin) with `{}`: 200 `{}`. The records are kept, the vendor's sign-in and unused
+  links stop working, and the email can be used for a new vendor.
+
+A vendor that is removed, unknown or of another company gives 404 `{"error": "..."}`. A vendor login gets 403.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

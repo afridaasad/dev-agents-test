@@ -96,6 +96,7 @@ input[type="text"], input[type="email"], input[type="password"], input[type="tel
   font: inherit;
 }
 input[aria-invalid="true"], select[aria-invalid="true"] { border: 2px solid var(--danger); }
+input[readonly] { background: var(--bg); }
 .hint, .field-error { margin: var(--gap-1) 0 0; font-size: var(--small); }
 .hint { color: var(--muted); }
 .field-error { color: var(--danger); }
