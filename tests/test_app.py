@@ -49,6 +49,22 @@ def test_vendor_page_button_reads_save_supplier(client):
     assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Save supplier", "submit")]
 
 
+def test_vendor_page_has_search_box_above_list(client):
+    # Source check only: that it shows, and that Enter in it saves nothing, need a UI check.
+    html = client.get("/").text
+    tags = Tags(html).found
+    boxes = [t for t in tags if t["tag"] == "input" and t.get("type") == "search"]
+    assert len(boxes) == 1
+    box = boxes[0]
+    assert (box.get("id"), box.get("placeholder"), box.get("aria-label")) == ("search", "Search vendors", "Search vendors")
+    # Outside the add form, and not tied to it, so Enter in the box never saves a vendor.
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()
+    assert not [t for t in Tags(form).found if t.get("type") == "search"]
+    assert "form" not in box
+    ids = [t.get("id") for t in tags]
+    assert ids.index("add") < ids.index("message") < ids.index("search") < ids.index("list")
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
