@@ -7,6 +7,7 @@ from pydantic import BaseModel
 
 import auth
 import db
+import status
 
 # The same list is offered on the pages (static/index.html).
 TRADES = ("Carpentry", "Concrete", "Drywall", "Electrical", "Excavation", "Flooring", "HVAC", "Landscaping",
@@ -86,7 +87,8 @@ def view_vendor(vendor_id: int, user=Depends(auth.require("admin", "reviewer")))
     with db.connect() as conn:
         vendor = _vendor(conn, user["company_id"], vendor_id)
         email_editable = not _has_password(conn, vendor_id)
-    return {"vendor": {**vendor, "email_editable": email_editable}}
+        worked_out = status.of(conn, vendor_id)
+    return {"vendor": {**vendor, "email_editable": email_editable, "status": worked_out}}
 
 
 @router.post("/{vendor_id}")

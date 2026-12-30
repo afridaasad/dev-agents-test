@@ -52,6 +52,8 @@ export async function loadVendor(id) {
     const { vendor } = await api(`vendors/${id}`);
     if (load !== latest) return;
     fill(vendor);
+    byId("vendor-status").textContent = vendor.status;
+    byId("vendor-status").className = "label status-" + vendor.status.toLowerCase().replaceAll(" ", "-");
     byId("vendor-edit-email").readOnly = !vendor.email_editable;
     byId("vendor-edit-email-hint").textContent = vendor.email_editable ? ""
       : "The vendor signs in with this email, so it cannot be changed.";

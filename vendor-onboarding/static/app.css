@@ -15,6 +15,9 @@
   --danger-bg: #fdeceb;
   --success: #17603a;
   --success-bg: #e6f4ec;
+  --info-bg: #e8f1fb;
+  --warning: #7a4b00;
+  --warning-bg: #fff3d6;
   --focus: #e08a00;
 
   --small: 0.875rem;
@@ -145,6 +148,14 @@ h2 { font-size: var(--normal); margin: 0 0 var(--gap-3); }
   font-size: var(--small);
 }
 .label.waiting { border-style: dashed; color: var(--muted); }
+/* A vendor's status. The label always has the word too. */
+.label[class*="status-"] { border: 1px solid; font-weight: 600; }
+.status-invited { background: var(--surface); color: var(--muted); }
+.status-in-progress { background: var(--info-bg); color: var(--primary-dark); }
+.status-waiting-for-review { background: var(--warning-bg); color: var(--warning); }
+.status-changes-needed { background: var(--surface); color: var(--danger); }
+.status-approved { background: var(--success-bg); color: var(--success); }
+.status-expired { background: var(--danger); color: var(--surface); }
 
 .loading, .empty { color: var(--muted); }
 .loading { text-align: center; padding: var(--gap-5); }

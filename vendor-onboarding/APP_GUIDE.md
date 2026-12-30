@@ -16,7 +16,8 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   "Trade" (a fixed list) and the button "Add vendor". A message confirms the vendor was added, and a link "Edit or
   remove <company name>" opens its page. There is no vendor list yet, so that link (or the address) is the only way
   there, and the change history cannot be seen on screen.
-- **Vendor** (`#/vendor/<id>`, Admins only for now): "Edit details" has the same five fields and the button
+- **Vendor** (`#/vendor/<id>`, Admins only for now): at the top, "Status:" with a coloured label (see "Vendor status"
+  below); it is as of when the page was opened. "Edit details" has the same five fields and the button
   "Save changes". "Email" is read-only once the vendor has set a password. "Remove vendor" asks for confirmation,
   then returns to Vendors. "Invite link" has the button "Create invite link", which shows an "Invite link" box with a
   "Copy link" button. Once the vendor has set a password, the button is replaced by a message.
@@ -40,6 +41,20 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 
 When signed in, a side menu shows "Dashboard", "Vendors" and "Team" (Admins only) or, for a vendor, only "Your company", then your name, role and company, and a "Sign out" button. On a narrow
 screen press "Menu" to open it. Mistakes in a form are shown beside the field.
+
+## Vendor status
+Worked out from what is saved; nobody can type or change it. The first that fits wins:
+
+1. **Invited**: the vendor has not set a password yet.
+2. **Expired**: the newest insurance certificate that was not rejected has an expiry date before today (UTC). It is
+   still valid on the expiry day.
+3. **Changes needed**: the newest version of any document was rejected.
+4. **In progress**: address, tax ID, trades or one of the three documents is missing.
+5. **Waiting for review**: everything is there, but not every newest document is approved.
+6. **Approved**: everything is there and the newest version of all three documents is approved.
+
+Documents cannot be approved or rejected yet, so "Changes needed" and "Approved" cannot be set up from outside. For
+"Expired", upload an insurance certificate with a past expiry date.
 
 ## Test data
 Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
@@ -125,7 +140,9 @@ Painting, Plumbing, Roofing, Steel, Other.
   ignored). Another company may use the same email.
 
 ### One vendor
-- GET api/vendors/{id} (Admin or Reviewer): 200 `{"vendor": {"id": 3, ...the five details, "email_editable": true}}`
+- GET api/vendors/{id} (Admin or Reviewer): 200
+  `{"vendor": {"id": 3, ...the five details, "email_editable": true, "status": "Invited"}}`. `status` is one of those
+  under "Vendor status".
 - POST api/vendors/{id} (Admin) with all five details, as for adding: 200 `{"vendor": {...}}`; 400 with `fields`; 409
   with `fields.email` if another vendor has the email, or if it is changed after the vendor has set a password. What
   changed is recorded in the history; saving without a change records nothing.
