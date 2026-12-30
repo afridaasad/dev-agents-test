@@ -49,6 +49,81 @@ def test_vendor_page_button_reads_save_supplier(client):
     assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Save supplier", "submit")]
 
 
+def test_vendor_page_sort_button_sits_just_above_the_list(client):
+    html = client.get("/").text
+    tags = Tags(html).found
+    buttons = [t for t in tags if t["tag"] == "button" and t["text"] == "Sort by name"]
+    assert [t.get("type") for t in buttons] == ["button"]  # a plain button: pressing it saves nothing
+    after = tags[tags.index(buttons[0]) + 1]
+    assert (after["tag"], after.get("id")) == ("ul", "list")
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()
+    assert "Sort by name" not in form
+    assert html.index('id="message"') < html.index("Sort by name")
+
+
+def test_vendor_page_script_sorts_by_name_only_after_the_click(client):
+    # Source check only: there is no browser test tool, so the order on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(r"\blet\s+sorted\s*=\s*false\b", script)  # added order until the button is pressed
+    click = re.search(
+        r"""(?:\bonclick\s*=|addEventListener\(\s*["'`]click["'`]\s*,)[^{}]*\{([^{}]*)\}""", script
+    )
+    assert click, "no click handler"
+    assert re.search(r"\bsorted\s*=\s*true\b", click[1]) and "show()" in click[1]
+    assert "fetch(" not in click[1] and "load()" not in click[1]  # redraws without a new request
+    assert re.search(r"\.name\.localeCompare\(\s*\w+\.name\b", script)  # A to Z by name
+
+
+def test_vendor_page_sort_ignores_capital_letters(client):
+    # Source check only: "apex" above "Brix" on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert re.search(
+        r"""\.name\.localeCompare\(\s*\w+\.name\s*,\s*(?:undefined|\[\s*\])\s*,"""
+        r"""\s*\{\s*sensitivity\s*:\s*(["'`])accent\1\s*,?\s*\}\s*\)""",
+        script,
+    )
+
+
+def block(script, opening):
+    """Returns what is inside the braces that follow `opening`, including nested braces."""
+    start = re.search(opening + r"[^{]*\{", script).end()
+    depth = 1
+    for end in range(start, len(script)):
+        depth += {"{": 1, "}": -1}.get(script[end], 0)
+        if depth == 0:
+            return script[start:end]
+    raise AssertionError(f"no closing brace after {opening}")
+
+
+def test_vendor_page_redraws_sorted_after_a_save(client):
+    # Source check only: where a newly saved vendor lands on screen needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    assert "load()" in block(script, r"\.onsubmit\s*=")  # saving fetches the list again
+    load = block(script, r"function\s+load\s*\(\s*\)")
+    assert "show()" in load and "replaceChildren" not in load  # no drawing that skips the sort
+    show = block(script, r"function\s+show\s*\(\s*\)")
+    assert re.search(r"\bif\s*\(\s*sorted\s*\)[^;]*\.sort\(", show)
+    assert show.index(".sort(") < show.index("replaceChildren")  # sorted before it is drawn
+    assert script.count("replaceChildren") == 1
+
+
+def test_vendor_page_sort_choice_is_forgotten_on_reload(client):
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # Off at the start, on after the click, and never set from anything saved earlier.
+    assert re.findall(r"\bsorted\s*=(?!=)\s*(\w+)", script) == ["false", "true"]
+    assert not re.search(r"localStorage|sessionStorage|indexedDB|cookie|location\b|history\b", script)
+
+
+def test_vendors_are_still_listed_in_the_order_added(client):
+    for name in ["Zenith", "Acme", "Bolt"]:
+        client.post("/vendors", json={"name": name, "email": "a@x.com"})
+    assert [v["name"] for v in client.get("/vendors").json()] == ["Zenith", "Acme", "Bolt"]
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
