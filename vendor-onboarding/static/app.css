@@ -166,6 +166,30 @@ h2 { font-size: var(--normal); margin: 0 0 var(--gap-3); }
 .status-approved { background: var(--success-bg); color: var(--success); }
 .status-expired { background: var(--danger); color: var(--surface); }
 
+/* The dashboard: each number and what it counts is one link. */
+.counts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  gap: var(--gap-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.counts a {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--gap-1);
+  height: 100%;
+  padding: var(--gap-3);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  color: var(--text);
+  text-decoration: none;
+}
+.counts a:hover { border-color: var(--primary); background: var(--bg); }
+.number { color: var(--primary); font-size: var(--large); font-weight: 700; }
+
 .loading, .empty { color: var(--muted); }
 .loading { text-align: center; padding: var(--gap-5); }
 .empty { text-align: center; }

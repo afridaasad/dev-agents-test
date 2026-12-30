@@ -95,11 +95,38 @@
         <p>Already have an account? <a href="#/signin">Sign in</a></p>
       </section>
 
-      <section id="view-dashboard" hidden>
+      <section id="view-dashboard" class="page" hidden>
         <h1 tabindex="-1">Dashboard</h1>
-        <div class="card empty">
-          <p><strong>There is nothing to show yet.</strong></p>
-          <p>Your account is ready. An Admin can add vendors on the Vendors page.</p>
+        <div id="dashboard-loading" class="loading" role="status" hidden>Loading the numbers…</div>
+        <div id="dashboard-error" class="error" role="alert" hidden>
+          <p id="dashboard-error-text"></p>
+          <button type="button" id="dashboard-retry" class="button">Try again</button>
+        </div>
+        <div id="dashboard-empty" class="card empty" hidden>
+          <p><strong>There are no vendors yet.</strong></p>
+          <p id="dashboard-empty-next"></p>
+          <p><a id="dashboard-empty-link" href="#/vendors">Go to Vendors</a></p>
+        </div>
+
+        <div id="dashboard-counts" hidden>
+          <div class="card">
+            <h2>Needs attention</h2>
+            <ul class="counts">
+              <li><a data-count="waiting_for_review" href="#/review"><span class="number"></span> <span>Documents waiting for review</span></a></li>
+              <li><a data-count="expiring_soon" href="#/vendors?expiring=soon"><span class="number"></span> <span>Vendors with insurance expiring in 30 days</span></a></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2>Vendors by status</h2>
+            <ul class="counts">
+              <li><a data-count="Invited" href="#/vendors?status=Invited"><span class="number"></span> <span class="label status-invited">Invited</span></a></li>
+              <li><a data-count="In progress" href="#/vendors?status=In+progress"><span class="number"></span> <span class="label status-in-progress">In progress</span></a></li>
+              <li><a data-count="Waiting for review" href="#/vendors?status=Waiting+for+review"><span class="number"></span> <span class="label status-waiting-for-review">Waiting for review</span></a></li>
+              <li><a data-count="Changes needed" href="#/vendors?status=Changes+needed"><span class="number"></span> <span class="label status-changes-needed">Changes needed</span></a></li>
+              <li><a data-count="Approved" href="#/vendors?status=Approved"><span class="number"></span> <span class="label status-approved">Approved</span></a></li>
+              <li><a data-count="Expired" href="#/vendors?status=Expired"><span class="number"></span> <span class="label status-expired">Expired</span></a></li>
+            </ul>
+          </div>
         </div>
       </section>
 

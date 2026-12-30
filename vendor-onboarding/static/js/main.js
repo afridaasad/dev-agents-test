@@ -1,11 +1,12 @@
 /* Which page is shown, and who is signed in. */
 import { api } from "./api.js";
+import { clearDashboard, loadDashboard, setUpDashboard } from "./dashboard.js";
 import { clearCompanies, onSubmit, showErrors } from "./forms.js";
 import { INVITE, clearInvite, loadInvite, setUpInvite } from "./invite.js";
 import { clearPortal, loadPortal, setUpPortal } from "./portal.js";
 import { clearReview, loadReview, setUpReview } from "./review.js";
 import { clearTeam, loadTeam, setUpTeam } from "./team.js";
-import { clearVendor, clearVendorList, loadVendor, loadVendorList, setUpVendors } from "./vendors.js";
+import { chooseFilters, clearVendor, clearVendorList, loadVendor, loadVendorList, setUpVendors } from "./vendors.js";
 
 const byId = (id) => document.getElementById(id);
 const signedOutPages = { signin: "Sign in", signup: "Create a company account" };
@@ -33,7 +34,7 @@ function route(moveFocus) {
   if (!ready) return;
   let pages = signedOutPages;
   if (user) pages = { admin: adminPages, vendor: vendorPages }[user.role] || reviewerPages;
-  let name = location.hash.replace("#/", "");
+  let [name, query] = location.hash.replace("#/", "").split("?"); // the query narrows the vendor list
   const usingInvite = name.startsWith(INVITE);
   const usingLink = usingInvite || name.startsWith(LINK);
   // One vendor's page, "vendor/<id>", for staff. In the menu it belongs to Vendors, or for a Reviewer the queue.
@@ -68,6 +69,7 @@ function route(moveFocus) {
   else if (vendorId) title = "Vendor";
   document.title = title + " · Vendor Onboarding";
   if (moveFocus) byId("view-" + name).querySelector("h1").focus();
+  clearDashboard();
   clearTeam();
   clearVendor();
   clearVendorList();
@@ -75,6 +77,8 @@ function route(moveFocus) {
   clearPortal();
   clearReview();
   if (usingInvite) loadInvite();
+  if (name === "dashboard") loadDashboard();
+  if (name === "vendors" && query) chooseFilters(query);
   if (name === "vendors") loadVendorList();
   if (name === "review") loadReview();
   if (name === "portal") loadPortal();
@@ -160,6 +164,7 @@ const pageHandlers = {
     route(true);
   },
 };
+setUpDashboard(pageHandlers);
 setUpTeam(pageHandlers);
 setUpVendors(pageHandlers);
 setUpPortal(pageHandlers);

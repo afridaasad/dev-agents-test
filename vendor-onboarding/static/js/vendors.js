@@ -83,6 +83,17 @@ export async function loadVendorList() {
   byId("vendor-list-loading").hidden = true;
 }
 
+/* A link such as "#/vendors?status=Approved" replaces whatever was searched or filtered before. */
+export function chooseFilters(query) {
+  const form = byId("vendor-filters");
+  form.reset();
+  for (const [name, value] of new URLSearchParams(query)) {
+    const control = form.elements.namedItem(name);
+    if (control) control.value = value;
+  }
+  filters = Object.fromEntries(new FormData(form));
+}
+
 /* Previous and Next: the focus goes to the top of the list, where the new page starts. */
 function turnPage(step) {
   page += step;
@@ -281,6 +292,7 @@ export function setUpVendors(handlers) {
   onSubmit(filterForm, async (chosen) => {
     filters = chosen;
     page = 1;
+    history.replaceState(null, "", "#/vendors"); // so a reload does not bring back the filters of a link
     await loadVendorList();
   });
   // Also happens when someone signs in or out, so the next person starts with the whole list.
@@ -290,6 +302,7 @@ export function setUpVendors(handlers) {
   });
   byId("filter-clear").addEventListener("click", () => {
     filterForm.reset();
+    history.replaceState(null, "", "#/vendors");
     loadVendorList();
   });
   byId("vendor-export").addEventListener("click", exportList);

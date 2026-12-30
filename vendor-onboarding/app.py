@@ -9,6 +9,7 @@ from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
 import auth
+import dashboard
 import db
 import documents
 import portal
@@ -39,6 +40,7 @@ app.include_router(vendors.router)
 app.include_router(portal.router)
 app.include_router(portal.profile_router)
 app.include_router(documents.router)
+app.include_router(dashboard.router)
 
 
 @app.middleware("http")

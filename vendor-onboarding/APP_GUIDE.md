@@ -1,6 +1,6 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, the vendor list, adding,
+The app is being built in steps. So far there are sign-in, sign-up, the Dashboard, the vendor list, adding,
 editing and removing a vendor, invite links, the vendor's profile and document uploads, the Review queue, the Team page and password links.
 
 ## Pages
@@ -11,7 +11,11 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   password fits accounts in more than one company, a "Company" choice appears: pick one and press "Sign in" again.
 - **Create a company account** (`#/signup`): fields "Company name", "Your name", "Email", "Password"; button
   "Create account"; link "Sign in".
-- **Dashboard** (`#/dashboard`): for now only an empty-state message.
+- **Dashboard** (`#/dashboard`, Admins and Reviewers): "Needs attention" has "Documents waiting for review" (opens the
+  Review queue) and "Vendors with insurance expiring in 30 days"; "Vendors by status" has one number for each status.
+  Every number is a link to the matching list: the Vendors page opens with that filter chosen, replacing any earlier
+  search and filters. With no vendors it says "There are no vendors yet." instead, with a "Go to Vendors" link for an
+  Admin.
 - **Vendors** (`#/vendors`, Admins and Reviewers): "All vendors" lists 25 to a page; each row has the company name (a
   link to its page), a status label, contact name, email, phone, trades and the insurance expiry date if there is one.
   Above it: "Search by name" (part of the company or contact name), "Status", "Trade", "Insurance expiry" ("Any date" or
@@ -142,6 +146,11 @@ No login needed. Request: `{"token": "<the part of the link after #/set-password
 - POST api/team/{id}/reset-link with `{}`: 200 `{"link": "<link>"}`
 
 An id that is not on your company's team gives 404. Taking away the last Admin gives 409. All have `{"error": "..."}`.
+
+### GET api/dashboard (Admin or Reviewer; a vendor gets 403, signed out 401)
+200 `{"statuses": {"Invited": 2, "In progress": 0, "Waiting for review": 1, "Changes needed": 0, "Approved": 0,
+"Expired": 0}, "waiting_for_review": 3, "expiring_soon": 1}`. `statuses` and `expiring_soon` count vendors;
+`waiting_for_review` counts documents, as on the Review queue. Removed vendors are not counted.
 
 ### GET api/vendors (Admin or Reviewer; a vendor gets 403, signed out 401)
 Query, all optional: `search` (up to 200 characters, part of the company or contact name, capitals ignored), `status`

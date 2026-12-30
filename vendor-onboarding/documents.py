@@ -94,17 +94,20 @@ def upload(kind: str, file: UploadFile | None = File(None), expires_on: str = Fo
     return {"document": document}
 
 
+# The company's newest versions without a decision. The queue lists them and the dashboard counts them.
+WAITING = (" FROM documents d JOIN vendors v ON v.id = d.vendor_id"
+           " WHERE v.company_id = %(owner)s AND v.removed_at IS NULL AND d.decision IS NULL"
+           " AND NOT EXISTS (SELECT 1 FROM documents n WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind"
+           " AND n.id > d.id)")
+
+
 @router.get("/review-queue")
 def review_queue(user=Depends(auth.require("admin", "reviewer"))):
     """The newest versions still waiting for a decision, oldest first."""
     with db.connect() as conn:
         return {"documents": conn.execute(
             "SELECT d.id, d.kind, d.file_name, d.expires_on, d.uploaded_at, v.id AS vendor_id, v.company_name"
-            " FROM documents d JOIN vendors v ON v.id = d.vendor_id"
-            " WHERE v.company_id = %s AND v.removed_at IS NULL AND d.decision IS NULL"
-            " AND NOT EXISTS (SELECT 1 FROM documents n WHERE n.vendor_id = d.vendor_id AND n.kind = d.kind"
-            " AND n.id > d.id)"
-            " ORDER BY d.id", (user["company_id"],)).fetchall()}
+            + WAITING + " ORDER BY d.id", {"owner": user["company_id"]}).fetchall()}
 
 
 class Rejection(BaseModel):

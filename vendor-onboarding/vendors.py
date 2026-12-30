@@ -20,6 +20,9 @@ TRADES = ("Carpentry", "Concrete", "Drywall", "Electrical", "Excavation", "Floor
 INVITE_DAYS = 7
 PAGE_SIZE = 25
 EXPIRING_DAYS = 30
+# From today to that many days ahead, in UTC. The list and the dashboard both go by this.
+EXPIRING_SOON = ("expires_on BETWEEN (now() AT TIME ZONE 'UTC')::date"
+                 " AND (now() AT TIME ZONE 'UTC')::date + %(days)s::int")
 
 # What the list can be sorted by. Only these words ever reach the query.
 SORTS = {"company_name": "lower(company_name)", "contact_name": "lower(contact_name)", "trade": "trade",
@@ -103,8 +106,7 @@ def _query(company_id, choices):
     if trade:  # the one the company gave, or any the vendor chose
         where.append("(trade = %(trade)s OR %(trade)s = ANY(trades))")
     if choices["expiring"]:
-        where.append("expires_on BETWEEN (now() AT TIME ZONE 'UTC')::date"
-                     " AND (now() AT TIME ZONE 'UTC')::date + %(days)s::int")
+        where.append(EXPIRING_SOON)
     matching = f" FROM ({status.VENDORS}) s WHERE " + " AND ".join(where)
     # The id settles ties, so that no vendor is repeated or skipped between pages.
     ordering = f" ORDER BY {SORTS[choices['sort']]} {choices['order'].upper()} NULLS LAST, lower(company_name), id"
