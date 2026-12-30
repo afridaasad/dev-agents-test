@@ -84,6 +84,18 @@ def test_vendor_page_search_filters_list_by_name_as_you_type(client):
     assert [t["text"] for t in tags if t["tag"] == "button"] == ["Save supplier"]  # no search button
 
 
+def test_vendor_page_cleared_search_redraws_all_loaded_vendors(client):
+    # Source check only: deleting the text and the box's clear control need a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # The loaded list is only ever set by loading, so a search never narrows it for good.
+    values = re.findall(r"\bvendors\s*=(?!=)\s*([^;\n]+)", script)
+    assert len(values) == 2 and values[0] == "[]" and 'fetch("vendors")' in values[1]
+    # Each redraw filters that full list and replaces what is on screen with the result.
+    shown = re.search(r"\b(\w+)\s*=\s*vendors\.filter\(", script)
+    assert shown and re.search(rf"list\.replaceChildren\(\s*\.\.\.{shown[1]}\.map\(", script)
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
