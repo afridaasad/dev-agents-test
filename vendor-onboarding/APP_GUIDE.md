@@ -1,9 +1,22 @@
 # Vendor Onboarding: how to use it
 
-The app is being built in steps. So far there are no pages; sign-up and sign-in work through the endpoints below.
+The app is being built in steps. So far there are the sign-in and sign-up pages and an empty Dashboard.
+
+## Pages
+Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
+`#/dashboard`.
+
+- **Sign in** (`#/signin`): fields "Email", "Password"; button "Sign in"; link "Create a company account". If the
+  password fits accounts in more than one company, a "Company" choice appears: pick one and press "Sign in" again.
+- **Create a company account** (`#/signup`): fields "Company name", "Your name", "Email", "Password"; button
+  "Create account"; link "Sign in".
+- **Dashboard** (`#/dashboard`): for now only an empty-state message.
+
+When signed in, a side menu shows "Dashboard", your name, role and company, and a "Sign out" button. On a narrow
+screen press "Menu" to open it. Mistakes in a form are shown beside the field.
 
 ## Test data
-Sign up with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
+Sign up on the page or with `POST api/auth/signup` to make a new company and its first Admin. Use a new email each time to keep
 test companies apart. There is no way yet to add Reviewers or Vendors.
 
 ## Endpoints
@@ -14,6 +27,9 @@ Every `POST` under `api/` needs the header `X-Requested-With: vendor-onboarding`
 Sign up and sign in set the cookie `vendor_onboarding_session`, which lasts 7 days.
 
 `<user>` below is `{"name": "...", "email": "...", "role": "admin|reviewer|vendor", "company": {"id": 1, "name": "..."}}`.
+
+### GET / and GET static/...
+No login needed. The web page and its style and script files.
 
 ### GET health
 No login needed.

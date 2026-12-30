@@ -5,7 +5,8 @@ from pathlib import Path
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
 
 import auth
 import db
@@ -56,6 +57,14 @@ async def unexpected(request: Request, exc):
     route = getattr(request.scope.get("route"), "path", "unknown")
     log.error("Unexpected error on %s %s", request.method, route, exc_info=exc)
     return error(500, "Something went wrong. Please try again.")
+
+
+app.mount("/static", StaticFiles(directory=HERE / "static"), name="static")
+
+
+@app.get("/")
+def page():
+    return FileResponse(HERE / "static" / "index.html")
 
 
 @app.get("/health")

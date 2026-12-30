@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vendor Onboarding</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/app.css">
+  <script type="module" src="static/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" id="skip" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" hidden>
+      <div class="sidebar-top">
+        <span class="brand">Vendor Onboarding</span>
+        <button type="button" id="menu-button" class="button quiet menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+      </div>
+      <div id="menu" class="menu">
+        <nav aria-label="Main">
+          <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+        </nav>
+        <div class="account">
+          <p id="account-name" class="account-name"></p>
+          <p id="account-detail"></p>
+          <button type="button" id="signout-button" class="button quiet">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" class="content" tabindex="-1">
+      <div id="loading" class="loading" role="status">Loading…</div>
+      <noscript><p class="error">This app needs JavaScript. Turn it on in your browser and reload the page.</p></noscript>
+      <div id="page-error" class="error" role="alert" hidden>
+        <p id="page-error-text"></p>
+        <button type="button" id="retry-button" class="button" hidden>Try again</button>
+      </div>
+      <p id="notice" class="notice" role="status"></p>
+
+      <section id="view-signin" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Sign in</h1>
+        <form id="signin-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input id="signin-email" name="email" type="email" autocomplete="username" aria-describedby="signin-email-error">
+            <p id="signin-email-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" aria-describedby="signin-password-error">
+            <p id="signin-password-error" class="field-error"></p>
+          </div>
+          <fieldset id="signin-companies" class="field" hidden>
+            <legend>Company</legend>
+          </fieldset>
+          <button type="submit" class="button">Sign in</button>
+        </form>
+        <p>New here? <a href="#/signup">Create a company account</a></p>
+      </section>
+
+      <section id="view-signup" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Create a company account</h1>
+        <form id="signup-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="signup-company">Company name</label>
+            <input id="signup-company" name="company_name" type="text" autocomplete="organization" aria-describedby="signup-company-error">
+            <p id="signup-company-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-name">Your name</label>
+            <input id="signup-name" name="name" type="text" autocomplete="name" aria-describedby="signup-name-error">
+            <p id="signup-name-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" name="email" type="email" autocomplete="username" aria-describedby="signup-email-error">
+            <p id="signup-email-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-password">Password</label>
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" aria-describedby="signup-password-hint signup-password-error">
+            <p id="signup-password-hint" class="hint">At least 8 characters.</p>
+            <p id="signup-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Create account</button>
+        </form>
+        <p>Already have an account? <a href="#/signin">Sign in</a></p>
+      </section>
+
+      <section id="view-dashboard" hidden>
+        <h1 tabindex="-1">Dashboard</h1>
+        <div class="card empty">
+          <p><strong>There is nothing to show yet.</strong></p>
+          <p>Your account is ready. Adding vendors is not available yet.</p>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
