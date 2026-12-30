@@ -10,17 +10,31 @@
   <button>Save supplier</button>
 </form>
 <p id="message" role="alert"></p>
+<input type="search" id="search" placeholder="Search vendors" aria-label="Search vendors">
 <ul id="list"></ul>
+<p id="none" role="status"></p>
 <script>
   const list = document.getElementById("list");
   const message = document.getElementById("message");
-  async function load() {
-    const vendors = await (await fetch("vendors")).json();
-    list.replaceChildren(...vendors.map(v => {
+  const search = document.getElementById("search");
+  const none = document.getElementById("none");
+  let vendors = [];
+  let loaded = false;
+  function render() {
+    const text = search.value.trim().toLowerCase();
+    const matches = vendors.filter(v => v.name.toLowerCase().includes(text));
+    list.replaceChildren(...matches.map(v => {
       const item = document.createElement("li");
       item.textContent = `${v.name} | ${v.email} | ${v.trade}`;
       return item;
     }));
+    none.textContent = loaded && text && !matches.length ? "No vendors found" : "";
+  }
+  search.oninput = render;
+  async function load() {
+    vendors = await (await fetch("vendors")).json();
+    loaded = true;
+    render();
   }
   document.getElementById("add").onsubmit = async event => {
     event.preventDefault();

@@ -49,6 +49,78 @@ def test_vendor_page_button_reads_save_supplier(client):
     assert [(t["text"], t.get("type", "submit")) for t in buttons] == [("Save supplier", "submit")]
 
 
+def test_vendor_page_has_search_box_above_list(client):
+    # Source check only: that it shows, and that Enter in it saves nothing, need a UI check.
+    html = client.get("/").text
+    tags = Tags(html).found
+    boxes = [t for t in tags if t["tag"] == "input" and t.get("type") == "search"]
+    assert len(boxes) == 1
+    box = boxes[0]
+    assert (box.get("id"), box.get("placeholder"), box.get("aria-label")) == ("search", "Search vendors", "Search vendors")
+    # Outside the add form, and not tied to it, so Enter in the box never saves a vendor.
+    form = re.search(r"<form\b.*?</form>", html, re.DOTALL).group()
+    assert not [t for t in Tags(form).found if t.get("type") == "search"]
+    assert "form" not in box
+    ids = [t.get("id") for t in tags]
+    assert ids.index("add") < ids.index("message") < ids.index("search") < ids.index("list")
+
+
+def test_vendor_page_search_filters_list_by_name_as_you_type(client):
+    # Source check only: what typing actually shows and hides needs a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # Typing redraws the list from what is already loaded: the handler is render, not load.
+    assert re.search(
+        r"""(?:\boninput\s*=|addEventListener\(\s*["'`]input["'`]\s*,)\s*(?:\(\s*\)\s*=>\s*)?render\b""",
+        script,
+    )
+    # Capitals and outer spaces in the typed text do not matter.
+    assert re.search(r"\.value(?=(?:\.\w+\(\))*\.trim\(\))(?=(?:\.\w+\(\))*\.toLowerCase\(\))", script)
+    # The match is on the lower-cased name and nothing else, so email and trade never match.
+    assert re.search(
+        r"\.filter\(\s*\(?\s*(\w+)\s*\)?\s*=>\s*\1\.name\.toLowerCase\(\)\.includes\(\s*\w+\s*\)\s*\)",
+        script,
+    )
+    assert [t["text"] for t in tags if t["tag"] == "button"] == ["Save supplier"]  # no search button
+
+
+def test_vendor_page_cleared_search_redraws_all_loaded_vendors(client):
+    # Source check only: deleting the text and the box's clear control need a UI check.
+    tags = Tags(client.get("/").text).found
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    # The loaded list is only ever set by loading, so a search never narrows it for good.
+    values = re.findall(r"\bvendors\s*=(?!=)\s*([^;\n]+)", script)
+    assert len(values) == 2 and values[0] == "[]" and 'fetch("vendors")' in values[1]
+    # Each redraw filters that full list and replaces what is on screen with the result.
+    shown = re.search(r"\b(\w+)\s*=\s*vendors\.filter\(", script)
+    assert shown and re.search(rf"list\.replaceChildren\(\s*\.\.\.{shown[1]}\.map\(", script)
+
+
+def test_vendor_page_says_when_no_vendor_matches(client):
+    # Source check only: when the message appears and disappears, and that it stays away
+    # until the vendors have loaded, need a UI check.
+    tags = Tags(client.get("/").text).found
+    lines = [t for t in tags if t.get("id") == "none"]
+    # An empty status line, so a screen reader is told when the message appears.
+    assert [(t["tag"], t.get("role"), t["text"]) for t in lines] == [("p", "status", "")]
+    script = "".join(t["text"] for t in tags if t["tag"] == "script")
+    line = re.search(r"""\b(\w+)\s*=\s*document\.getElementById\(\s*["']none["']\s*\)""", script)
+    typed = re.search(r"\b(\w+)\s*=\s*search\.value\b", script)
+    shown = re.search(r"\b(\w+)\s*=\s*vendors\.filter\(", script)
+    assert line and typed and shown
+    # Each redraw either writes the message or empties the line.
+    message = re.search(
+        rf"""\b{line[1]}\.textContent\s*=\s*([^;?]+?)\s*\?\s*(["'`])No vendors found\2\s*:\s*(["'`])\3""",
+        script,
+    )
+    assert message
+    condition = message[1]
+    # Only with some trimmed text AND nothing to show: not for a match, nor for an empty box.
+    assert re.search(rf"\b{typed[1]}\b", condition)
+    assert re.search(rf"!\s*{shown[1]}\.length\b|\b{shown[1]}\.length\s*={{2,3}}\s*0\b", condition)
+    assert "&&" in condition and "||" not in condition
+
+
 def test_health_has_commit(client):
     assert "commit" in client.get("/health").json()
 
