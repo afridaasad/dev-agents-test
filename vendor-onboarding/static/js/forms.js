@@ -38,7 +38,7 @@ export function onSubmit(form, send) {
 
 /* Sign in only: the password fits accounts in more than one company. */
 function offerCompanies(form, companies) {
-  const list = form.querySelector("fieldset");
+  const list = form.querySelector("#signin-companies");
   clearCompanies(form);
   for (const company of companies) {
     const label = document.createElement("label");
@@ -54,7 +54,7 @@ function offerCompanies(form, companies) {
 }
 
 export function clearCompanies(form) {
-  const list = form.querySelector("fieldset");
+  const list = form.querySelector("#signin-companies"); // other forms have groups of fields of their own
   if (!list) return;
   list.querySelectorAll("label").forEach((label) => label.remove());
   list.hidden = true;

@@ -11,6 +11,7 @@ from pydantic import BaseModel
 import auth
 import db
 import status
+import team
 import versions
 
 # The same list is offered on the pages (static/index.html).
@@ -223,6 +224,20 @@ def invite_link(vendor_id: int, user=Depends(auth.require("admin"))):
                      (auth.hash_token(token), vendor_id, INVITE_DAYS))
         record(conn, user, vendor_id, "Created an invite link")
     return {"link": "#/invite/" + token}  # relative: the page adds its own address
+
+
+@router.post("/{vendor_id}/reset-link")
+def reset_link(vendor_id: int, user=Depends(auth.require("admin"))):
+    """A one-time link for a vendor who already has a password to set a new one. It replaces any earlier one."""
+    with db.connect() as conn:
+        _vendor(conn, user["company_id"], vendor_id, lock=True)
+        login = conn.execute("SELECT id, password_hash FROM users WHERE vendor_id = %s AND removed_at IS NULL"
+                             " AND password_hash IS NOT NULL", (vendor_id,)).fetchone()
+        if not login:
+            raise auth.Refused(409, "This vendor has not set a password yet. Create an invite link instead.")
+        link = team.new_link(conn, login)
+        record(conn, user, vendor_id, "Created a password reset link")
+    return {"link": link}
 
 
 @router.post("/{vendor_id}/remove")

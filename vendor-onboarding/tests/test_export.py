@@ -60,14 +60,14 @@ def test_the_answer_is_a_csv_file_to_download(company):
 def test_the_file_has_headings_and_one_row_for_each_vendor(company):
     admin, _, company_id = company
     vendor_id = with_status(company_id, "Pipes Ltd", "Approved")
-    change(vendor_id, email="vic@pipes.test", trades=["Plumbing", "Steel"], tax_id="SECRET-TAX-99")
+    change(vendor_id, email="vic@pipes.test", trades=["Plumbing", "Steel"], tax_id="PRIVATE-TAX-99")
 
     assert rows(admin) == [
         COLUMNS,
         ["Pipes Ltd", "Vic Vendor", "vic@pipes.test", "555", "Plumbing", "Plumbing, Steel", "1 Main St",
          "Approved", day(365)],
     ]
-    assert b"SECRET-TAX-99" not in export(admin).content
+    assert b"PRIVATE-TAX-99" not in export(admin).content
 
 
 def test_what_is_not_filled_in_is_left_blank(company):

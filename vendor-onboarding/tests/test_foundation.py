@@ -13,7 +13,7 @@ import app as app_module
 import db
 
 TABLES = {"companies", "users", "sessions", "password_links", "vendors", "documents", "history"}
-SECRET = "relation users_secret does not exist"
+LEAK = "relation users_private does not exist"
 
 
 @pytest.fixture
@@ -104,13 +104,13 @@ def test_a_fourth_connection_waits_for_a_free_place(client):
 
 def test_unexpected_error_gives_a_plain_message_and_is_logged(client, add_route, caplog):
     def fail():
-        raise RuntimeError(SECRET)
+        raise RuntimeError(LEAK)
 
     add_route("/test-fail", fail)
     response = client.get("/test-fail")
     assert response.status_code == 500
     assert response.json() == {"error": "Something went wrong. Please try again."}
-    assert any(r.exc_info and str(r.exc_info[1]) == SECRET for r in caplog.records
+    assert any(r.exc_info and str(r.exc_info[1]) == LEAK for r in caplog.records
                if r.name != "asyncio"), "the error must be logged"
 
 
@@ -118,7 +118,7 @@ class Sample(BaseModel):
     count: int
 
 
-@pytest.mark.parametrize("body", ['{"count": "secret-value"}', "{}", "not json", ""])
+@pytest.mark.parametrize("body", ['{"count": "private-value"}', "{}", "not json", ""])
 def test_invalid_input_is_refused_with_a_plain_message(client, add_route, body):
     def take(sample: Sample):
         return {"count": sample.count}

@@ -198,6 +198,10 @@ def set_password(details: SetPassword, request: Request, response: Response):
         if not link:
             raise Refused(400, "This link does not work any more. Ask your company's admin for a new one.")
         conn.execute("UPDATE users SET password_hash = %s WHERE id = %s", (password_hash, link["user_id"]))
+        # A vendor's new password goes in their history. A team login has no vendor, so nothing is added.
+        conn.execute("INSERT INTO history (company_id, vendor_id, user_id, who, what)"
+                     " SELECT company_id, vendor_id, id, name, 'Set a new password from a reset link' FROM users"
+                     " WHERE id = %s AND vendor_id IS NOT NULL", (link["user_id"],))
         # Also signs this browser out, whoever was using it.
         conn.execute("DELETE FROM sessions WHERE user_id = %s OR token_hash = %s",
                      (link["user_id"], hash_token(request.cookies.get(COOKIE, ""))))

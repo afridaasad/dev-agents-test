@@ -2,6 +2,7 @@
 
 Needs DATABASE_URL and DB_SCHEMA. Deletes only the companies it creates.
 """
+import secrets
 from datetime import timedelta
 
 import pytest
@@ -10,7 +11,8 @@ import db
 from test_auth import (COOKIE, PASSWORD, add_user, client, domain, new_client,  # noqa: F401 (fixtures)
                        sign_in, sign_up, stored_users)
 
-NEW_PASSWORD = "battery-staple-2"
+NEW_PASSWORD = secrets.token_urlsafe(12)
+THIRD_PASSWORD = secrets.token_urlsafe(12)
 PREFIX = "#/set-password/"  # relative, because the app is published under a path prefix
 
 
@@ -242,12 +244,12 @@ def test_a_link_works_once(company, new_client, domain):
     token = token_of(added(company[0], f"rae@{domain}")["link"])
     assert set_password(new_client(), token).status_code == 200
 
-    response = set_password(new_client(), token, "third-password-3")
+    response = set_password(new_client(), token, THIRD_PASSWORD)
 
     assert response.status_code == 400
     assert response.json()["error"]
     assert sign_in(new_client(), f"rae@{domain}", NEW_PASSWORD).status_code == 200
-    assert sign_in(new_client(), f"rae@{domain}", "third-password-3").status_code == 401
+    assert sign_in(new_client(), f"rae@{domain}", THIRD_PASSWORD).status_code == 401
 
 
 @pytest.mark.parametrize("kind", ["new member", "reset"])
@@ -281,13 +283,13 @@ def test_a_newer_link_cancels_the_earlier_one(company, new_client, domain):
     assert set_password(new_client(), token_of(newer)).status_code == 200
 
 
-@pytest.mark.parametrize("password", ["", "1234567", "x" * 201])
+@pytest.mark.parametrize("password", ["", "x" * 7, "x" * 201])
 def test_a_refused_password_does_not_use_up_the_link(company, new_client, domain, password):
     token = token_of(added(company[0], f"rae@{domain}")["link"])
     response = set_password(new_client(), token, password)
     assert response.status_code == 400
     assert list(response.json()["fields"]) == ["password"]
-    assert set_password(new_client(), token, "12345678").status_code == 200
+    assert set_password(new_client(), token, "x" * 8).status_code == 200
 
 
 @pytest.mark.parametrize("token", ["", "made-up-token"])

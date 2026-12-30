@@ -34,7 +34,7 @@ def _role_error(role):
     return None if role in ROLES else "Choose Admin or Reviewer."
 
 
-def _new_link(conn, member):
+def new_link(conn, member):
     """A one-time link to set a password. It replaces any earlier one that was not used."""
     token = secrets.token_urlsafe(32)
     kind = "reset" if member["password_hash"] else "set-password"
@@ -92,7 +92,7 @@ def add_member(details: NewMember, user=Depends(admin_only)):
                 "INSERT INTO users (company_id, name, email, role) VALUES (%s, %s, %s, %s)"
                 " RETURNING id, name, email, role, password_hash",
                 (user["company_id"], name, email, details.role)).fetchone()
-            link = _new_link(conn, member)
+            link = new_link(conn, member)
     except psycopg.errors.UniqueViolation:
         message = "Someone on your team already uses this email."
         raise auth.Refused(409, message, fields={"email": message}) from None
@@ -124,5 +124,5 @@ def remove_member(user_id: int, user=Depends(admin_only)):
 @router.post("/{user_id}/reset-link")
 def reset_link(user_id: int, user=Depends(admin_only)):
     with db.connect() as conn:
-        link = _new_link(conn, _member(conn, user["company_id"], user_id))
+        link = new_link(conn, _member(conn, user["company_id"], user_id))
     return {"link": link}

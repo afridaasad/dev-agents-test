@@ -2,6 +2,7 @@
 
 Needs DATABASE_URL and DB_SCHEMA. Deletes only the companies it creates.
 """
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -202,7 +203,7 @@ def test_a_removed_vendor_is_signed_out_and_cannot_sign_in(company, new_client, 
 def test_a_removed_vendors_unused_password_link_stops_working(company, new_client, domain):
     admin, _, company_id = company
     vendor_id, user_id = vendor_login(company_id, f"vic@{domain}")
-    token = f"reset-{domain}"
+    token = secrets.token_urlsafe()
     with db.connect() as conn:
         conn.execute("INSERT INTO password_links (token_hash, kind, user_id, expires_at)"
                      " VALUES (%s, 'reset', %s, now() + interval '1 hour')", (auth.hash_token(token), user_id))

@@ -2,6 +2,7 @@
 import { api, download } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
 import { decisionLabel } from "./portal.js";
+import { handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 const KINDS = { insurance: "Insurance certificate", w9: "W-9", safety: "Signed safety form" };
@@ -76,7 +77,7 @@ export async function loadVendorList() {
     byId("vendor-next").disabled = found.page >= found.pages;
     byId("vendor-pages").hidden = found.pages <= 1;
   } catch (error) {
-    if (load !== listLatest || (await handled(error))) return;
+    if (load !== listLatest || (await handled(app, error))) return;
     byId("vendor-list-error-text").textContent = error.message;
     byId("vendor-list-error").hidden = false;
   }
@@ -119,7 +120,7 @@ async function exportList(event) {
     setTimeout(() => URL.revokeObjectURL(link.href), 60000);
     app.notify("The CSV file is ready. Look for vendors.csv in your downloads.");
   } catch (error) {
-    if (app.currentUser() !== user || (await handled(error))) return;
+    if (app.currentUser() !== user || (await handled(app, error))) return;
     byId("vendor-export-error").textContent = error.message;
     byId("vendor-export-error").hidden = false;
   } finally {
@@ -136,23 +137,17 @@ export function clearVendor() {
   byId("vendor-error").hidden = true;
   byId("vendor-edit-form").reset();
   showErrors(byId("vendor-edit-form"), "");
-  byId("invite-box").hidden = true;
-  byId("invite-url").value = "";
-  byId("invite-copy-result").textContent = "";
+  for (const kind of ["invite", "reset"]) {
+    byId(kind + "-box").hidden = true;
+    byId(kind + "-url").value = "";
+    byId(kind + "-copy-result").textContent = "";
+  }
   for (const id of ["vendor-profile", "vendor-documents", "vendor-history"]) byId(id).replaceChildren();
 }
 
 function showError(message) {
   byId("vendor-error-text").textContent = message;
   byId("vendor-error").hidden = !message;
-}
-
-/* A sign-in that ended or a role that changed is handled by leaving the page. */
-async function handled(error) {
-  if (error.status === 401) app.signedOut("Please sign in to continue.");
-  else if (error.status === 403) await app.refreshUser();
-  else return false;
-  return true;
 }
 
 function fill(vendor) {
@@ -231,6 +226,7 @@ function show(record) {
   byId("invite-help").textContent = vendor.email_editable
     ? "The vendor opens the link to set a password. A new link replaces any earlier one."
     : "The vendor has set a password, so no invite is needed.";
+  byId("vendor-reset-card").hidden = vendor.email_editable; // nothing to reset before there is a password
 }
 
 /* After a change made here: read the record again so the profile and history include it. */
@@ -239,7 +235,7 @@ async function refresh(load) {
     const record = await api(`vendors/${shownId}`);
     if (load === latest) show(record);
   } catch (error) {
-    if (load !== latest || (await handled(error))) return;
+    if (load !== latest || (await handled(app, error))) return;
     showError(error.message);
   }
 }
@@ -261,10 +257,53 @@ export async function loadVendor(id) {
     show(record);
     byId("vendor-details").hidden = false;
   } catch (error) {
-    if (load !== latest || (await handled(error))) return;
+    if (load !== latest || (await handled(app, error))) return;
     showError(error.message);
   }
   byId("vendor-loading").hidden = true;
+}
+
+/* A button that makes a one-time link, and the box that shows it for copying. */
+function setUpLink(kind, address, name) {
+  const url = byId(kind + "-url");
+  const result = byId(kind + "-copy-result");
+
+  byId("vendor-" + kind).addEventListener("click", async (event) => {
+    const button = event.currentTarget;
+    button.disabled = true;
+    showError("");
+    app.notify("");
+    const load = latest;
+    try {
+      const { link } = await api(address(shownId), {});
+      if (load !== latest) return;
+      url.value = new URL(link, location.href).href;
+      result.textContent = "";
+      byId(kind + "-box").hidden = false;
+      url.focus();
+      url.select();
+      app.notify(`The ${name} for ${savedName} is ready.`);
+      await refresh(load);
+    } catch (error) {
+      if (load !== latest || (await handled(app, error))) return;
+      showError(error.message);
+      byId("vendor-error").scrollIntoView({ block: "nearest" });
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+  byId(kind + "-copy").addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(url.value);
+      result.textContent = "Link copied.";
+    } catch (error) {
+      // Browsers only allow copying on https or localhost.
+      console.warn(error);
+      url.select();
+      result.textContent = "Could not copy. The link is selected, so copy it yourself.";
+    }
+  });
 }
 
 export function setUpVendors(handlers) {
@@ -284,7 +323,7 @@ export function setUpVendors(handlers) {
       document.querySelector("#view-vendors h1").focus(); // brings the confirmation into view
       await loadVendorList();
     } catch (error) {
-      if (!(await handled(error))) throw error;
+      if (!(await handled(app, error))) throw error;
     }
   });
 
@@ -323,7 +362,7 @@ export function setUpVendors(handlers) {
       document.querySelector("#view-vendor h1").focus();
       await refresh(load);
     } catch (error) {
-      if (!(await handled(error))) throw error;
+      if (!(await handled(app, error))) throw error;
     }
   });
 
@@ -340,7 +379,7 @@ export function setUpVendors(handlers) {
       if (load === latest) app.open("vendors");
       app.notify(name + " has been removed.");
     } catch (error) {
-      if (!(await handled(error))) {
+      if (!(await handled(app, error))) {
         showError(error.message);
         byId("vendor-error").scrollIntoView({ block: "nearest" });
       }
@@ -349,42 +388,8 @@ export function setUpVendors(handlers) {
     }
   });
 
-  byId("vendor-invite").addEventListener("click", async (event) => {
-    const button = event.currentTarget;
-    button.disabled = true;
-    showError("");
-    app.notify("");
-    const load = latest;
-    try {
-      const { link } = await api(`vendors/${shownId}/invite-link`, {});
-      if (load !== latest) return;
-      byId("invite-url").value = new URL(link, location.href).href;
-      byId("invite-copy-result").textContent = "";
-      byId("invite-box").hidden = false;
-      byId("invite-url").focus();
-      byId("invite-url").select();
-      app.notify("The invite link for " + savedName + " is ready.");
-      await refresh(load);
-    } catch (error) {
-      if (load !== latest || (await handled(error))) return;
-      showError(error.message);
-      byId("vendor-error").scrollIntoView({ block: "nearest" });
-    } finally {
-      button.disabled = false;
-    }
-  });
-
-  byId("invite-copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(byId("invite-url").value);
-      byId("invite-copy-result").textContent = "Link copied.";
-    } catch (error) {
-      // Browsers only allow copying on https or localhost.
-      console.warn(error);
-      byId("invite-url").select();
-      byId("invite-copy-result").textContent = "Could not copy. The link is selected, so copy it yourself.";
-    }
-  });
+  setUpLink("invite", (id) => `vendors/${id}/invite-link`, "invite link");
+  setUpLink("reset", (id) => `vendors/${id}/reset-link`, "password reset link");
 
   byId("vendor-retry").addEventListener("click", () => loadVendor(shownId));
 }

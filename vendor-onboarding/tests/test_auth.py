@@ -2,6 +2,7 @@
 
 Needs DATABASE_URL and DB_SCHEMA. Deletes only the companies it creates.
 """
+import secrets
 import uuid
 
 import pytest
@@ -14,7 +15,9 @@ import db
 
 COOKIE = "vendor_onboarding_session"
 HEADERS = {"X-Requested-With": "vendor-onboarding"}  # required on every write
-PASSWORD = "correct-horse-1"
+# Made afresh on every run, so that none is written in the code.
+PASSWORD = secrets.token_urlsafe(12)
+OTHER_PASSWORD = secrets.token_urlsafe(12)
 
 
 @pytest.fixture
@@ -113,7 +116,7 @@ def test_sign_up_trims_spaces(client, domain):
 
 @pytest.mark.parametrize("field, value", [
     ("company_name", ""), ("company_name", "   "), ("name", ""), ("email", ""),
-    ("email", "no-at-sign"), ("email", "a@b"), ("password", ""), ("password", "1234567"),
+    ("email", "no-at-sign"), ("email", "a@b"), ("password", ""), ("password", "x" * 7),
 ])
 def test_sign_up_refuses_bad_details_beside_the_field_and_saves_nothing(client, domain, field, value):
     response = client.post("/api/auth/signup", json=details(domain, **{field: value}))
@@ -125,7 +128,7 @@ def test_sign_up_refuses_bad_details_beside_the_field_and_saves_nothing(client, 
 
 
 def test_password_of_exactly_8_characters_is_accepted(client, domain):
-    sign_up(client, domain, password="12345678")
+    sign_up(client, domain, password="x" * 8)
 
 
 def test_the_same_email_can_sign_up_a_second_company(new_client, domain):
@@ -167,7 +170,7 @@ def test_sign_in_with_the_right_password(new_client, domain):
 def test_wrong_password_and_unknown_email_get_the_same_refusal(new_client, domain):
     sign_up(new_client(), domain)
     client = new_client()
-    wrong = sign_in(client, f"ada@{domain}", "wrong-password")
+    wrong = sign_in(client, f"ada@{domain}", OTHER_PASSWORD)
     unknown = sign_in(client, f"nobody@{domain}")
     assert wrong.status_code == unknown.status_code == 401
     assert wrong.json() == unknown.json()
@@ -208,13 +211,13 @@ def test_sign_in_asks_which_company_when_the_password_fits_more_than_one(new_cli
 
 def test_sign_in_picks_the_only_company_the_password_fits(new_client, domain):
     first = sign_up(new_client(), domain)["company"]
-    sign_up(new_client(), domain, company_name="Other Build", password="another-password")
+    sign_up(new_client(), domain, company_name="Other Build", password=OTHER_PASSWORD)
     assert sign_in(new_client(), f"ada@{domain}").json()["company"] == first
 
 
 def test_choosing_a_company_does_not_skip_the_password(new_client, domain):
     sign_up(new_client(), domain)
-    other = sign_up(new_client(), domain, company_name="Other Build", password="another-password")["company"]
+    other = sign_up(new_client(), domain, company_name="Other Build", password=OTHER_PASSWORD)["company"]
     assert sign_in(new_client(), f"ada@{domain}", company_id=other["id"]).status_code == 401
 
 

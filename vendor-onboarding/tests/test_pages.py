@@ -228,6 +228,24 @@ def test_the_scripts_manage_the_team_and_confirm_removal(served):
         assert word in code, word
 
 
+def test_clearing_the_company_choice_leaves_other_groups_of_fields_alone(page, served):
+    # Signing in or out clears the choice on every form, and the vendor's "Trades" is a fieldset too.
+    [owner] = [form for _, attrs, form in page.tags if attrs.get("id") == "signin-companies"]
+    assert owner == "signin-form"
+    code = served["/static/js/forms.js"][0].text
+    for name in ("offerCompanies", "clearCompanies"):
+        body = re.search(r"function " + name + r"\(.*?\n\}", code, re.S).group()
+        assert 'querySelector("#signin-companies")' in body, name
+    assert 'querySelector("fieldset")' not in code
+
+
+def test_what_the_pages_share_is_written_once(served):
+    code = scripts(served)
+    for definition in ("function handled(", "function element("):
+        assert code.count(definition) == 1, definition
+    assert code.count("status === 403") == 1
+
+
 def test_ids_are_not_repeated(page):
     ids = [attrs["id"] for _, attrs, _ in page.tags if "id" in attrs]
     assert len(ids) == len(set(ids))

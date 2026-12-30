@@ -1,6 +1,7 @@
 /* The vendor's own page: their company's details, which can be saved in parts, and their documents. */
 import { api } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
+import { handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 let app; // what main.js lets this page do: refreshUser, signedOut, notify
@@ -66,14 +67,6 @@ export function clearPortal() {
   showDocuments();
 }
 
-/* A sign-in that ended or a role that changed is handled by leaving the page. */
-async function handled(error) {
-  if (error.status === 401) app.signedOut("Please sign in to continue.");
-  else if (error.status === 403) await app.refreshUser();
-  else return false;
-  return true;
-}
-
 function fill(profile) {
   byId("portal-intro").textContent = profile.company + " has these details for you. Ask them to correct any mistake.";
   const known = [["Company name", profile.company_name], ["Contact name", profile.contact_name],
@@ -106,7 +99,7 @@ export async function loadPortal() {
     showDocuments();
     byId("portal-details").hidden = false;
   } catch (error) {
-    if (load !== latest || (await handled(error))) return;
+    if (load !== latest || (await handled(app, error))) return;
     byId("portal-error-text").textContent = error.message;
     byId("portal-error").hidden = false;
   }
@@ -140,7 +133,7 @@ function setUpUpload(kind) {
       app.notify(`Your ${KINDS[kind]} has been uploaded.`);
       document.querySelector("#view-portal h1").focus();
     } catch (error) {
-      if (!(await handled(error))) throw error;
+      if (!(await handled(app, error))) throw error;
     } finally {
       button.textContent = "Upload";
     }
@@ -161,7 +154,7 @@ export function setUpPortal(handlers) {
       app.notify("Your details have been saved.");
       document.querySelector("#view-portal h1").focus(); // brings the confirmation into view
     } catch (error) {
-      if (!(await handled(error))) throw error;
+      if (!(await handled(app, error))) throw error;
     }
   });
   for (const kind of Object.keys(KINDS)) setUpUpload(kind);

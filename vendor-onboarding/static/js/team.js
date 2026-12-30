@@ -1,17 +1,12 @@
 /* The Team page: the company's logins and their password links. */
 import { api } from "./api.js";
 import { onSubmit } from "./forms.js";
+import { element, handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 const roleNames = { admin: "Admin", reviewer: "Reviewer" };
 let app; // what main.js lets this page do: currentUser, refreshUser, signedOut, notify
 let latest = 0; // only the newest load may draw the list
-
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
 
 export function clearTeam() {
   latest += 1;
@@ -29,14 +24,6 @@ function showError(message) {
   byId("team-error").hidden = !message;
 }
 
-/* A sign-in that ended or a role that changed is handled by leaving the page. */
-async function handled(error) {
-  if (error.status === 401) app.signedOut("Please sign in to continue.");
-  else if (error.status === 403) await app.refreshUser();
-  else return false;
-  return true;
-}
-
 export async function loadTeam() {
   const load = ++latest;
   showError("");
@@ -47,7 +34,7 @@ export async function loadTeam() {
     byId("team-list").replaceChildren(...users.map(row));
     byId("team-empty").hidden = users.length > 1;
   } catch (error) {
-    if (load !== latest || (await handled(error))) return;
+    if (load !== latest || (await handled(app, error))) return;
     byId("team-list").replaceChildren();
     showError(error.message);
   }
@@ -72,7 +59,7 @@ async function act(button, change) {
   try {
     await change();
   } catch (error) {
-    if (!(await handled(error))) {
+    if (!(await handled(app, error))) {
       showError(error.message);
       byId("team-error").scrollIntoView({ block: "nearest" });
     }
@@ -146,7 +133,7 @@ export function setUpTeam(handlers) {
       await loadTeam();
       showLink(link, user);
     } catch (error) {
-      if (!(await handled(error))) throw error;
+      if (!(await handled(app, error))) throw error;
     }
   });
   byId("team-retry").addEventListener("click", loadTeam);

@@ -1,5 +1,6 @@
 /* The Dashboard: how many of each, with every number opening the list it counts. */
 import { api } from "./api.js";
+import { handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 let app; // what main.js lets this page do: currentUser, refreshUser, signedOut
@@ -33,10 +34,7 @@ export async function loadDashboard() {
     byId("dashboard-empty").hidden = !none;
     byId("dashboard-counts").hidden = none;
   } catch (error) {
-    if (load !== latest) return;
-    // A sign-in that ended or a role that changed is handled by leaving the page.
-    if (error.status === 401) return app.signedOut("Please sign in to continue.");
-    if (error.status === 403) return app.refreshUser();
+    if (load !== latest || (await handled(app, error))) return;
     byId("dashboard-error-text").textContent = error.message;
     byId("dashboard-error").hidden = false;
   }

@@ -329,6 +329,21 @@
             </div>
           </div>
 
+          <div id="vendor-reset-card" class="card" hidden>
+            <h2>Password reset</h2>
+            <p>If the vendor has forgotten their password, send them a link to set a new one. A new link replaces any earlier one.</p>
+            <button type="button" id="vendor-reset" class="button">Create reset link</button>
+            <div id="reset-box" hidden>
+              <div class="field">
+                <label for="reset-url">Password reset link</label>
+                <input id="reset-url" type="text" readonly aria-describedby="reset-url-hint">
+                <p id="reset-url-hint" class="hint">Send it to the vendor yourself: no email is sent. It works once, for 24 hours.</p>
+              </div>
+              <button type="button" id="reset-copy" class="button secondary">Copy link</button>
+              <p id="reset-copy-result" class="hint" role="status"></p>
+            </div>
+          </div>
+
           <div class="card">
             <h2>Edit details</h2>
             <form id="vendor-edit-form" novalidate>

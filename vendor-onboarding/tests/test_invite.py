@@ -2,6 +2,7 @@
 
 Needs DATABASE_URL and DB_SCHEMA. Deletes only the companies it creates.
 """
+import secrets
 from datetime import datetime, timedelta, timezone
 
 import pytest
@@ -58,7 +59,7 @@ def logins_of(vendor_id):
 
 def assert_dead(new_client, token):
     """The link is refused both when opened and when used, with a message that says what to do."""
-    for response in (check(new_client(), token), accept(new_client(), token, "another-password-3")):
+    for response in (check(new_client(), token), accept(new_client(), token, secrets.token_urlsafe(12))):
         assert response.status_code == 400, response.text
         assert "admin" in response.json()["error"].lower()
         assert "Pipes" not in response.text
@@ -197,7 +198,7 @@ def test_a_made_up_link_is_refused(new_client, token):
     assert_dead(new_client, token)
 
 
-@pytest.mark.parametrize("password", ["1234567", "x" * 201])
+@pytest.mark.parametrize("password", ["x" * 7, "x" * 201])
 def test_a_bad_password_is_refused_beside_the_field_and_keeps_the_link(company, new_client, domain, password):
     admin = company[0]
     vendor = added(admin, domain)
@@ -208,7 +209,7 @@ def test_a_bad_password_is_refused_beside_the_field_and_keeps_the_link(company, 
     assert response.status_code == 400
     assert list(response.json()["fields"]) == ["password"]
     assert logins_of(vendor["id"]) == []
-    assert accept(new_client(), token, "8-chars!").status_code == 200
+    assert accept(new_client(), token, secrets.token_urlsafe(6)).status_code == 200  # 8 characters
 
 
 def test_a_removed_vendors_link_stops_working(company, new_client, domain):

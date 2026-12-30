@@ -1,17 +1,12 @@
 /* The Review queue: approving or rejecting the documents that vendors have uploaded. */
 import { api } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
+import { element, handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 const KINDS = { insurance: "Insurance certificate", w9: "W-9", safety: "Signed safety form" };
 let app; // what main.js lets this page do: refreshUser, signedOut, notify
 let latest = 0; // only the newest load may draw the list
-
-function element(tag, properties = {}, ...children) {
-  const node = Object.assign(document.createElement(tag), properties);
-  node.append(...children);
-  return node;
-}
 
 export function clearReview() {
   latest += 1;
@@ -26,14 +21,6 @@ function showError(message) {
   byId("review-error").hidden = !message;
 }
 
-/* A sign-in that ended or a role that changed is handled by leaving the page. */
-async function handled(error) {
-  if (error.status === 401) app.signedOut("Please sign in to continue.");
-  else if (error.status === 403) await app.refreshUser();
-  else return false;
-  return true;
-}
-
 export async function loadReview() {
   const load = ++latest;
   showError("");
@@ -46,7 +33,7 @@ export async function loadReview() {
     byId("review-list").replaceChildren(...documents.map(card));
     byId("review-empty").hidden = documents.length > 0;
   } catch (error) {
-    if (load !== latest || (await handled(error))) return;
+    if (load !== latest || (await handled(app, error))) return;
     showError(error.message);
   }
   byId("review-loading").hidden = true;
@@ -67,7 +54,7 @@ async function decide(item, path, body, done) {
     app.notify(done);
     document.querySelector("#view-review h1").focus();
   } catch (error) {
-    if (await handled(error)) return;
+    if (await handled(app, error)) return;
     if (error.status === 400) throw error;
     if (load !== latest) return;
     // Someone else got there first, or the document changed: show the queue as it is now.

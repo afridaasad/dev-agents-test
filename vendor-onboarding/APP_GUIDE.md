@@ -34,7 +34,9 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
   following. "Edit details" has the same five fields and the button
   "Save changes". "Email" is read-only once the vendor has set a password. "Remove vendor" asks for confirmation,
   then returns to Vendors. "Invite link" has the button "Create invite link", which shows an "Invite link" box with a
-  "Copy link" button. Once the vendor has set a password, the button is replaced by a message.
+  "Copy link" button. Once the vendor has set a password, the button is replaced by a message, and a "Password reset"
+  section appears with the button "Create reset link", which shows a "Password reset link" box with a "Copy link"
+  button. The vendor opens that link, sets a new password on "Set your password" and signs in with it.
 - **Your invite** (the invite link, `#/invite/<token>`): says who is invited and which email they sign in with. Field
   "Choose a password", button "Set password"; link "Go to sign in". Afterwards you are signed out, on the sign-in page.
   A link that is used, older than 7 days, replaced or of a removed vendor shows a message instead of the form.
@@ -95,7 +97,8 @@ page or with `POST api/vendors`. For a vendor login, create an invite link on th
 password. A signed-in vendor sees only the "Your company" page.
 
 The last Admin who has a password cannot be removed or made a Reviewer. There is no "forgot password" for someone
-signed out: an Admin creates the link, so a company's only Admin cannot recover a forgotten password.
+signed out: an Admin creates the link (on the Team page, or on the vendor's page for a vendor), so a company's only
+Admin cannot recover a forgotten password.
 
 ## Endpoints
 Paths are relative to the app's address. Bodies are JSON.
@@ -115,7 +118,7 @@ No login needed.
 Response 200: `{"commit": "<running commit, or dev>"}`
 
 ### POST api/auth/signup
-Request: `{"company_name": "Acme Build", "name": "Ada Admin", "email": "ada@example.test", "password": "correct-horse-1"}`
+Request: `{"company_name": "Acme Build", "name": "Ada Admin", "email": "ada@example.test", "password": "<8 to 200 characters>"}`
 
 - 201 `<user>`, and the person is signed in.
 - 400 `{"error": "Check the marked fields and try again.", "fields": {"password": "..."}}`. Company name and name are
@@ -124,7 +127,7 @@ Request: `{"company_name": "Acme Build", "name": "Ada Admin", "email": "ada@exam
 The same email may sign up more than one company.
 
 ### POST api/auth/signin
-Request: `{"email": "ada@example.test", "password": "correct-horse-1"}`, plus `"company_id": 1` when asked.
+Request: `{"email": "ada@example.test", "password": "<their password>"}`, plus `"company_id": 1` when asked.
 
 - 200 `<user>`
 - 401 `{"error": "..."}` wrong email or password
@@ -139,7 +142,7 @@ No body. Response 200 `{}`; the sign-in ends.
 - 401 `{"error": "Please sign in to continue."}`
 
 ### POST api/auth/set-password
-No login needed. Request: `{"token": "<the part of the link after #/set-password/>", "password": "battery-staple-2"}`
+No login needed. Request: `{"token": "<the part of the link after #/set-password/>", "password": "<the new password>"}`
 
 - 200 `{}`. The password is set, the person's earlier sign-ins end, and this browser is signed out.
 - 400 `{"error": "...", "fields": {"password": "..."}}` password not 8 to 200 characters; the link is not used up.
@@ -209,6 +212,13 @@ Painting, Plumbing, Roofing, Steel, Other.
   links stop working, and the email can be used for a new vendor.
 
 A vendor that is removed, unknown or of another company gives 404 `{"error": "..."}`. A vendor login gets 403.
+
+### Vendor password reset
+- POST api/vendors/{id}/reset-link (Admin) with `{}`: 200 `{"link": "#/set-password/<token>"}`, to be added to the
+  app's address. It works once, for 24 hours, and replaces the vendor's earlier reset link. It is used with
+  POST api/auth/set-password. 409 `{"error": "..."}` if the vendor has not set a password yet (use an invite link);
+  404 for a vendor that is removed, unknown or of another company; 403 for a Reviewer or vendor. Making the link and
+  setting the new password are both recorded in the history.
 
 ### Invite links
 - POST api/vendors/{id}/invite-link (Admin) with `{}`: 200 `{"link": "#/invite/<token>"}`, to be added to the app's
