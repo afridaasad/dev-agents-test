@@ -1,7 +1,7 @@
 # Vendor Onboarding: how to use it
 
 The app is being built in steps. So far there are sign-in, sign-up, an empty Dashboard, adding, editing and removing
-a vendor, invite links, the vendor's profile, the Team page and password links.
+a vendor, invite links, the vendor's profile and document uploads, the Team page and password links.
 
 ## Pages
 Open the app's address. Pages are chosen by the part after `#`. Signed out you land on `#/signin`; signed in, on
@@ -26,6 +26,11 @@ Open the app's address. Pages are chosen by the part after `#`. Signed out you l
 - **Your company** (`#/portal`, vendors only): shows the details the company entered (read-only), then "Complete your
   profile" with "Address", "Tax ID", a "Trades" group of checkboxes (the same fixed list) and the button "Save profile".
   Any part may be left empty, saved and finished at a later sign-in. A message confirms the save.
+  Below are three sections, "Insurance certificate", "W-9" and "Signed safety form", each with a file field
+  ("Insurance certificate file", "W-9 file", "Signed safety form file") and a button "Upload". The insurance one also
+  has "Expiry date". Files are PDF, JPG or PNG up to 10 MB; a past expiry date is accepted. Each section lists every
+  uploaded version, newest first, marked "Current version" or "Earlier version"; the file name downloads it.
+  Staff cannot open documents on screen yet.
 - **Team** (`#/team`, Admins only): each member shows name, email, role and "Password not set yet" when that applies,
   with a "Role" choice and the buttons "Save role", "Reset password link" and "Remove" (asks for confirmation). Below,
   "Add a team member" has "Name", "Email", "Role" (Reviewer or Admin) and the button "Add member". Adding, or "Reset
@@ -152,6 +157,19 @@ It is always the signed-in vendor's own record; no id is sent.
   `{"profile": <profile>}`. Send all three: one left out is saved as empty. Address has up to 500 characters and may
   have line breaks; tax ID up to 50 on one line; trades come from the list above. 400 with `fields` otherwise, and
   nothing is saved. What changed (not the values) is recorded in the history.
+
+### Documents
+`<document>` is `{"id": 5, "kind": "insurance|w9|safety", "file_name": "cert.pdf", "expires_on": "2027-05-01",
+"uploaded_at": "<date and time>"}`; `expires_on` is `null` except for insurance.
+
+- GET api/portal/documents (vendor only): 200 `{"documents": [<document>]}`, the vendor's own, newest first.
+- POST api/portal/documents/{kind} (vendor only), `kind` being `insurance`, `w9` or `safety`. The body is a
+  `multipart/form-data` form, not JSON: `file`, and for insurance `expires_on` as `YYYY-MM-DD`. 201
+  `{"document": <document>}`; a new version is added and older ones are kept. 400 with `fields.file` (no file, empty,
+  over 10 MB, or not a PDF, JPG or PNG by both name ending and content) or `fields.expires_on`; 404 for another kind.
+  The upload is recorded in the history.
+- GET api/documents/{id}/file (the company's Admin or Reviewer, or the vendor it belongs to): 200 the file, as a
+  download. Anyone else signed in gets 404 `{"error": "This file was not found."}`; signed out gets 401.
 
 ## Errors
 - Input that is missing or not valid: 400 `{"error": "Some details are missing or not valid. Check them and try again."}`

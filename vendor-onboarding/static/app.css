@@ -86,7 +86,8 @@ a { color: var(--primary); }
 .field label { display: block; margin-bottom: var(--gap-1); font-weight: 600; }
 fieldset.field { border: 1px solid var(--line); border-radius: var(--radius); }
 fieldset.field label { font-weight: 400; }
-input[type="text"], input[type="email"], input[type="password"], input[type="tel"], select, textarea {
+input[type="text"], input[type="email"], input[type="password"], input[type="tel"], input[type="date"],
+input[type="file"], select, textarea {
   width: 100%;
   padding: var(--gap-2);
   border: 1px solid var(--border);
@@ -104,6 +105,8 @@ textarea { resize: vertical; }
 .known { margin: 0; }
 .known dt { font-weight: 600; }
 .known dd { margin: 0 0 var(--gap-2); }
+.versions { margin: 0 0 var(--gap-3); padding: 0; list-style: none; }
+.versions li { margin: 0 0 var(--gap-2); }
 .hint, .field-error { margin: var(--gap-1) 0 0; font-size: var(--small); }
 .hint { color: var(--muted); }
 .field-error { color: var(--danger); }

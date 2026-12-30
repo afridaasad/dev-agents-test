@@ -2,7 +2,10 @@
 
 export async function api(path, body) {
   const options = { headers: { "X-Requested-With": "vendor-onboarding" } };
-  if (body !== undefined) {
+  if (body instanceof FormData) {
+    options.method = "POST";
+    options.body = body; // the browser says what kind of content it is
+  } else if (body !== undefined) {
     options.method = "POST";
     options.headers["Content-Type"] = "application/json";
     options.body = JSON.stringify(body);

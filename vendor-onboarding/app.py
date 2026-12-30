@@ -10,6 +10,7 @@ from fastapi.staticfiles import StaticFiles
 
 import auth
 import db
+import documents
 import portal
 import team
 import vendors
@@ -37,6 +38,18 @@ app.include_router(team.router)
 app.include_router(vendors.router)
 app.include_router(portal.router)
 app.include_router(portal.profile_router)
+app.include_router(documents.router)
+
+
+@app.middleware("http")
+async def refuse_huge_uploads(request: Request, call_next):
+    # Judged by the stated size, before any of the file is received.
+    if request.method == "POST" and request.url.path.startswith("/api/portal/documents/"):
+        size = request.headers.get("content-length", "")
+        if not size.isdigit() or int(size) > documents.REQUEST_LIMIT:
+            return JSONResponse({"error": "Check the marked fields and try again.",
+                                 "fields": {"file": documents.TOO_BIG}}, status_code=400)
+    return await call_next(request)
 
 
 @app.middleware("http")

@@ -83,7 +83,7 @@ class Profile(BaseModel):
     trades: list[str] = []
 
 
-def _own_record(conn, user, lock=False):
+def own_record(conn, user, lock=False):
     """The signed-in vendor's record, found from their login and never from the request."""
     vendor = conn.execute(
         "SELECT v.company_name, v.contact_name, v.email, v.phone, v.trade, v.address, v.tax_id, v.trades,"
@@ -113,14 +113,14 @@ def _checked_profile(details):
 @profile_router.get("/profile")
 def view_profile(user=Depends(auth.require("vendor"))):
     with db.connect() as conn:
-        return {"profile": _own_record(conn, user)}
+        return {"profile": own_record(conn, user)}
 
 
 @profile_router.post("/profile")
 def save_profile(details: Profile, user=Depends(auth.require("vendor"))):
     profile = _checked_profile(details)
     with db.connect() as conn:
-        old = _own_record(conn, user, lock=True)
+        old = own_record(conn, user, lock=True)
         changed = [label for field, label in FILLED_IN.items() if profile[field] != old[field]]
         if changed:
             conn.execute("UPDATE vendors SET address = %(address)s, tax_id = %(tax_id)s, trades = %(trades)s"

@@ -292,6 +292,59 @@
               <button type="submit" class="button">Save profile</button>
             </form>
           </div>
+
+          <div class="card">
+            <h2>Insurance certificate</h2>
+            <p id="empty-insurance" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-insurance" class="versions" aria-label="Insurance certificate versions"></ul>
+            <form id="upload-insurance" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-insurance-file">Insurance certificate file</label>
+                <input id="upload-insurance-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-insurance-file-hint upload-insurance-file-error">
+                <p id="upload-insurance-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-insurance-file-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="upload-insurance-expires">Expiry date</label>
+                <input id="upload-insurance-expires" name="expires_on" type="date" aria-describedby="upload-insurance-expires-error">
+                <p id="upload-insurance-expires-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>W-9</h2>
+            <p id="empty-w9" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-w9" class="versions" aria-label="W-9 versions"></ul>
+            <form id="upload-w9" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-w9-file">W-9 file</label>
+                <input id="upload-w9-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-w9-file-hint upload-w9-file-error">
+                <p id="upload-w9-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-w9-file-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Signed safety form</h2>
+            <p id="empty-safety" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-safety" class="versions" aria-label="Signed safety form versions"></ul>
+            <form id="upload-safety" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-safety-file">Signed safety form file</label>
+                <input id="upload-safety-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-safety-file-hint upload-safety-file-error">
+                <p id="upload-safety-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-safety-file-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
         </div>
       </section>
 
