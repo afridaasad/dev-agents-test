@@ -95,7 +95,42 @@ button:disabled { opacity: .6; cursor: default; }
 .account button { display: block; margin-top: .5rem; }
 .account .error { color: #fecaca; }
 
+.filters { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-bottom: 1rem; }
+.filters label { margin: 0; }
+.filters input { width: 16rem; max-width: 100%; }
+
+select {
+  padding: .55rem .7rem;
+  background: var(--panel);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  font: inherit;
+}
+
+.records {
+  width: 100%;
+  border-collapse: collapse;
+  background: var(--panel);
+  border: 1px solid var(--line);
+  overflow-wrap: anywhere;
+}
+
+.records th, .records td {
+  padding: .6rem .8rem;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+  vertical-align: top;
+}
+
+.records th { color: var(--muted); font-size: .9rem; }
+
 @media (max-width: 700px) {
+  /* Each row becomes a card; the column names move beside the values. */
+  .records, .records tbody, .records tr, .records td { display: block; }
+  .records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .records tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
+  .records td { display: flex; gap: .75rem; padding: .15rem .8rem; border: 0; }
+  .records td::before { content: attr(data-label); flex: 0 0 4rem; color: var(--muted); font-weight: 600; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }

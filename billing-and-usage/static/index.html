@@ -53,6 +53,7 @@
       </div>
       <nav aria-label="Main">
         <a href="#/">Home</a>
+        <a id="history-link" href="#/history" hidden>History</a>
       </nav>
       <div class="account">
         <span id="account-email"></span>
@@ -61,10 +62,37 @@
       </div>
     </header>
     <main>
-      <h1>Welcome to Billing and Usage</h1>
-      <p class="card">See what each customer has used and what they owe.</p>
+      <section id="home-page">
+        <h1>Welcome to Billing and Usage</h1>
+        <p class="card">See what each customer has used and what they owe.</p>
+      </section>
+
+      <section id="history-page" hidden>
+        <h1>History</h1>
+        <form id="history-filters" class="filters" role="search">
+          <label for="history-search">Search</label>
+          <input id="history-search" name="search" type="search" maxlength="200" placeholder="Who or what">
+          <label for="history-action">Action</label>
+          <select id="history-action" name="action">
+            <option value="">All actions</option>
+            <option value="added">Added</option>
+            <option value="changed">Changed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="deleted">Deleted</option>
+          </select>
+        </form>
+        <p id="history-error" class="error" role="alert"></p>
+        <p id="history-note" class="card" role="status" hidden></p>
+        <table id="history-table" class="records" hidden>
+          <thead>
+            <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What</th></tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </section>
     </main>
   </div>
   <script src="static/app.js"></script>
+  <script src="static/history.js"></script>
 </body>
 </html>

@@ -4,6 +4,7 @@ const signedIn = document.getElementById("signed-in");
 const signInForm = document.getElementById("signin-form");
 const signUpForm = document.getElementById("signup-form");
 const NO_ANSWER = "Something went wrong. Check your connection and try again.";
+let isOwner = false;
 
 // Sends a request. A body makes it a change. Failures come back as a plain message.
 async function call(address, body) {
@@ -33,6 +34,13 @@ function markCurrentPage() {
   }
 }
 
+function showPage() {
+  const onHistory = isOwner && location.hash === "#/history";
+  document.getElementById("home-page").hidden = onHistory;
+  document.getElementById("history-page").hidden = !onHistory;
+  if (onHistory) loadHistory();
+}
+
 function showRightForm() {
   signUpForm.hidden = location.hash !== "#/signup";
   signInForm.hidden = !signUpForm.hidden;
@@ -48,8 +56,12 @@ function showAccount(account) {
   signedIn.hidden = !account;
   signedOut.hidden = Boolean(account);
   if (account && location.hash === "#/signup") location.hash = "#/";
+  isOwner = Boolean(account) && account.role === "owner";
+  document.getElementById("history-link").hidden = !isOwner;
+  clearHistory();
   showRightForm();
   markCurrentPage();
+  showPage();
 }
 
 async function submitAccount(event, address) {
@@ -92,5 +104,7 @@ document.getElementById("signout").addEventListener("click", signOut);
 window.addEventListener("hashchange", () => {
   showRightForm();
   markCurrentPage();
+  showPage();
 });
-start();
+// history.js loads after this file, so wait for it before showing anything.
+window.addEventListener("DOMContentLoaded", start);

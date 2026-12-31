@@ -88,6 +88,13 @@ def current_user(request: Request):
     return {"id": row[0], "email": row[1], "role": row[2]}
 
 
+def current_owner(user=Depends(current_user)):
+    """For addresses only an owner may use."""
+    if user["role"] != "owner":
+        raise HTTPException(403, "Only the owner can see this.")
+    return user
+
+
 @router.post("/signup", status_code=201)
 def sign_up(request: Request, response: Response, body=Depends(json_body)):
     email, password = read_credentials(body)

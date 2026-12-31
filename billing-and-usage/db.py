@@ -20,6 +20,14 @@ TABLES = (
         token_hash text PRIMARY KEY,
         user_id bigint NOT NULL REFERENCES users (id),
         expires_at timestamptz NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS history (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        owner_id bigint NOT NULL REFERENCES users (id),
+        actor_id bigint NOT NULL REFERENCES users (id),
+        action text NOT NULL,
+        what text NOT NULL,
+        at timestamptz NOT NULL DEFAULT clock_timestamp())""",
+    "CREATE INDEX IF NOT EXISTS history_by_owner ON history (owner_id, id)",
 )
 
 
