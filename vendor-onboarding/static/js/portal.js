@@ -1,52 +1,19 @@
 /* The vendor's own page: their company's details, which can be saved in parts, and their documents. */
 import { api } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
-import { handled } from "./shared.js";
+import { KINDS, handled, versionItem } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 let app; // what main.js lets this page do: refreshUser, signedOut, notify
 let latest = 0; // only the newest load may fill the page
 let documents = []; // every version, newest first
-const KINDS = { insurance: "insurance certificate", w9: "W-9", safety: "signed safety form" };
 const LIMIT = 10 * 1024 * 1024;
-
-/* The coloured label saying where one version stands. */
-export function decisionLabel(version) {
-  const [text, style] = {
-    approved: ["Approved", "status-approved"],
-    rejected: ["Rejected", "status-changes-needed"],
-  }[version.decision] || ["Waiting for review", "status-waiting-for-review"];
-  const label = document.createElement("span");
-  label.className = "label " + style;
-  label.textContent = text;
-  return label;
-}
 
 function showDocuments() {
   for (const kind of Object.keys(KINDS)) {
     const versions = documents.filter((version) => version.kind === kind);
     byId("empty-" + kind).hidden = versions.length > 0;
-    byId("versions-" + kind).replaceChildren(...versions.map((version, index) => {
-      const item = document.createElement("li");
-      const label = document.createElement("span");
-      label.className = "label";
-      label.textContent = index ? "Earlier version" : "Current version";
-      const link = document.createElement("a");
-      link.href = `api/documents/${version.id}/file`;
-      link.textContent = version.file_name;
-      let detail = ", uploaded " + new Date(version.uploaded_at).toLocaleString();
-      if (version.expires_on) detail += ", expires " + version.expires_on;
-      item.append(label, " ", link, detail);
-      // An earlier version that nobody decided is not waiting for anything.
-      if (version.decision || !index) item.append(" ", decisionLabel(version));
-      if (version.reason) {
-        const reason = document.createElement("p");
-        reason.className = "reason";
-        reason.textContent = "Reason: " + version.reason;
-        item.append(reason);
-      }
-      return item;
-    }));
+    byId("versions-" + kind).replaceChildren(...versions.map((version, index) => versionItem(version, index === 0)));
   }
 }
 

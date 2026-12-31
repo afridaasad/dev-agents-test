@@ -1,10 +1,9 @@
 /* The Review queue: approving or rejecting the documents that vendors have uploaded. */
 import { api } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
-import { element, handled } from "./shared.js";
+import { element, handled, kindTitle, uploadedText } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
-const KINDS = { insurance: "Insurance certificate", w9: "W-9", safety: "Signed safety form" };
 let app; // what main.js lets this page do: refreshUser, signedOut, notify
 let latest = 0; // only the newest load may draw the list
 
@@ -67,11 +66,8 @@ async function decide(item, path, body, done) {
 }
 
 function card(version) {
-  const name = `${KINDS[version.kind]} from ${version.company_name}`;
+  const name = `${kindTitle(version.kind)} from ${version.company_name}`;
   const item = element("li", { className: "card" });
-
-  let detail = ", uploaded " + new Date(version.uploaded_at).toLocaleString();
-  if (version.expires_on) detail += ", expires " + version.expires_on;
 
   const approve = element("button", { type: "button", className: "button" }, "Approve");
   approve.setAttribute("aria-label", "Approve " + name);
@@ -104,7 +100,7 @@ function card(version) {
 
   item.append(
     element("h2", {}, name),
-    element("p", {}, element("a", { href: `api/documents/${version.id}/file` }, version.file_name), detail),
+    element("p", {}, element("a", { href: `api/documents/${version.id}/file` }, version.file_name), uploadedText(version)),
     element("p", {}, element("a", { href: "#/vendor/" + version.vendor_id }, `Open ${version.company_name}'s page`)),
     element("p", {}, approve),
     form);

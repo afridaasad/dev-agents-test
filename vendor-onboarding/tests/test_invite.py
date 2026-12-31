@@ -312,4 +312,5 @@ def test_the_vendor_page_can_make_and_copy_an_invite_link(client):
 
     code = client.get("/static/js/vendors.js").text
     assert "/invite-link" in code
-    assert "clipboard.writeText" in code
+    assert "copyLink(" in code
+    assert "clipboard.writeText" in client.get("/static/js/shared.js").text

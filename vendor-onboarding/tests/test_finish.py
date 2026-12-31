@@ -114,6 +114,25 @@ def test_every_page_that_loads_something_has_loading_and_error_states(name):
     assert {f"{name}-loading", f"{name}-error", f"{name}-retry"} <= ids
 
 
+# What two pages show or do the same way is written once, in shared.js
+
+@pytest.mark.parametrize("text, users", [
+    ("clipboard.writeText", ("team", "vendors")),
+    ("Link copied.", ("team", "vendors")),
+    ("Earlier version", ("portal", "vendors")),
+    ('"Reason: "', ("portal", "vendors")),
+    (", uploaded ", ("portal", "vendors", "review")),
+    ("Signed safety form", ()),
+    ("signed safety form", ("portal", "vendors", "review")),
+])
+def test_shared_screen_code_is_written_once(text, users):
+    scripts = {path.stem: path.read_text(encoding="utf-8") for path in (HERE / "static" / "js").glob("*.js")}
+    found = [name for name, code in scripts.items() if text in code]
+    assert found == (["shared"] if users else [])
+    for name in users:
+        assert 'from "./shared.js"' in scripts[name]
+
+
 # Saved actions are confirmed
 
 def test_making_a_password_reset_link_is_confirmed():

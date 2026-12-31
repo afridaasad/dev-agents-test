@@ -323,4 +323,5 @@ def test_the_portal_script_uploads_and_lists_the_documents(client):
     script = client.get("/static/js/portal.js").text
 
     assert "portal/documents" in script
-    assert "/file" in script  # each version can be opened
+    assert "versionItem(" in script
+    assert "/file" in client.get("/static/js/shared.js").text  # each version can be opened

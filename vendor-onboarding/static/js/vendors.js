@@ -1,11 +1,9 @@
 /* The list of vendors, adding one, and the page of one vendor: what is known about them, editing and removing. */
 import { api, download } from "./api.js";
 import { onSubmit, showErrors } from "./forms.js";
-import { decisionLabel } from "./portal.js";
-import { handled } from "./shared.js";
+import { copyLink, handled, kindTitle, versionItem } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
-const KINDS = { insurance: "Insurance certificate", w9: "W-9", safety: "Signed safety form" };
 let app; // what main.js lets these pages do: currentUser, refreshUser, signedOut, notify, open
 let shownId = null; // the vendor whose page is open
 let savedName = ""; // its company name as saved, not as being typed
@@ -179,25 +177,7 @@ function showDocuments(documents) {
   byId("vendor-documents").replaceChildren(...documents.map((version) => {
     const current = !seen.has(version.kind);
     seen.add(version.kind);
-    const item = document.createElement("li");
-    const which = document.createElement("span");
-    which.className = "label";
-    which.textContent = current ? "Current version" : "Earlier version";
-    const link = document.createElement("a");
-    link.href = `api/documents/${version.id}/file`;
-    link.textContent = version.file_name;
-    let detail = ", uploaded " + new Date(version.uploaded_at).toLocaleString();
-    if (version.expires_on) detail += ", expires " + version.expires_on;
-    item.append(KINDS[version.kind] + ": ", link, detail, " ", which);
-    // An earlier version that nobody decided is not waiting for anything.
-    if (version.decision || current) item.append(" ", decisionLabel(version));
-    if (version.reason) {
-      const reason = document.createElement("p");
-      reason.className = "reason";
-      reason.textContent = "Reason: " + version.reason;
-      item.append(reason);
-    }
-    return item;
+    return versionItem(version, current, kindTitle(version.kind));
   }));
 }
 
@@ -293,17 +273,7 @@ function setUpLink(kind, address, name) {
     }
   });
 
-  byId(kind + "-copy").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(url.value);
-      result.textContent = "Link copied.";
-    } catch (error) {
-      // Browsers only allow copying on https or localhost.
-      console.warn(error);
-      url.select();
-      result.textContent = "Could not copy. The link is selected, so copy it yourself.";
-    }
-  });
+  byId(kind + "-copy").addEventListener("click", () => copyLink(url, result));
 }
 
 export function setUpVendors(handlers) {

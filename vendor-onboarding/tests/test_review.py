@@ -302,7 +302,8 @@ def test_the_review_script_lists_opens_approves_and_rejects(client):
 
 
 def test_the_portal_shows_the_decision_and_the_reason(client):
-    script = client.get("/static/js/portal.js").text
+    assert "versionItem(" in client.get("/static/js/portal.js").text
+    shared = client.get("/static/js/shared.js").text
 
-    assert ".decision" in script
-    assert ".reason" in script
+    assert ".decision" in shared
+    assert ".reason" in shared

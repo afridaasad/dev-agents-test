@@ -1,7 +1,7 @@
 /* The Team page: the company's logins and their password links. */
 import { api } from "./api.js";
 import { onSubmit } from "./forms.js";
-import { element, handled } from "./shared.js";
+import { copyLink, element, handled } from "./shared.js";
 
 const byId = (id) => document.getElementById(id);
 const roleNames = { admin: "Admin", reviewer: "Reviewer" };
@@ -137,15 +137,5 @@ export function setUpTeam(handlers) {
     }
   });
   byId("team-retry").addEventListener("click", loadTeam);
-  byId("copy-button").addEventListener("click", async () => {
-    try {
-      await navigator.clipboard.writeText(byId("link-url").value);
-      byId("copy-result").textContent = "Link copied.";
-    } catch (error) {
-      // Browsers only allow copying on https or localhost.
-      console.warn(error);
-      byId("link-url").select();
-      byId("copy-result").textContent = "Could not copy. The link is selected, so copy it yourself.";
-    }
-  });
+  byId("copy-button").addEventListener("click", () => copyLink(byId("link-url"), byId("copy-result")));
 }

@@ -176,6 +176,8 @@ def test_the_vendor_page_has_places_for_the_profile_documents_and_history(client
 def test_the_vendor_script_shows_documents_and_history_and_the_review_queue_leads_there(client):
     script = client.get("/static/js/vendors.js").text
 
-    for word in (".documents", ".history", "/file", ".reason", "tax_id", "vendor-admin"):
+    for word in (".documents", ".history", "versionItem(", "tax_id", "vendor-admin"):
         assert word in script, word
+    shared = client.get("/static/js/shared.js").text
+    assert "/file" in shared and ".reason" in shared
     assert "#/vendor/" in client.get("/static/js/review.js").text
