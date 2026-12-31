@@ -350,6 +350,13 @@ def test_a_plan_with_a_customer_cannot_be_deleted(owner, plan):
     assert delete_plan(owner, unused["id"]).status_code == 200
 
 
+def test_refusing_to_delete_a_used_plan_says_what_to_do_next(owner, plan):
+    add(owner, plan)
+    message = delete_plan(owner, plan["id"]).json()["detail"]
+    assert "Customers page" in message and "choose a different plan" in message
+    assert "1st of next month" in message  # moving them today does not free the plan yet
+
+
 # Search and filter
 
 @pytest.fixture

@@ -210,6 +210,17 @@ def test_there_are_no_documentation_pages(client, address):
     assert client.get(address).status_code == 404
 
 
+def test_long_names_cannot_widen_a_phone_screen(client):
+    """A choice list is as wide as its longest name, and a long word does not wrap, unless told to."""
+    style = client.get("/static/style.css").text
+
+    def rule(selector):
+        return re.search(rf"^{selector} \{{([^}}]*)\}}", style, re.MULTILINE).group(1)
+
+    assert "max-width: 100%" in rule("select") and "min-width: 0" in rule("select")
+    assert "overflow-wrap: anywhere" in rule("body")
+
+
 def test_every_table_row_is_built_by_the_shared_helper():
     builders = [script.name for script in sorted((FOLDER / "static").glob("*.js"))
                 if 'createElement("tr")' in script.read_text()]

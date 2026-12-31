@@ -120,7 +120,10 @@ def delete_plan(plan_id: str, owner=Depends(auth.current_owner)):
                 " OR starts_month = (SELECT max(starts_month) FROM customer_plans"
                 "     WHERE customer_id = cp.customer_id AND starts_month <= %(month)s)) LIMIT 1",
                 {"plan": plan_id, "month": billing.today().replace(day=1)}).fetchone():
-            raise HTTPException(409, "This plan has customers on it or moving to it, so it cannot be deleted.")
+            raise HTTPException(409, "This plan has customers on it or moving to it, so it cannot be deleted."
+                                " Open each of them from the Customers page and choose a different plan."
+                                " A change starts on the 1st of next month, so a plan they are on now can be"
+                                " deleted from then.")
         if connection.execute("SELECT 1 FROM customer_plans WHERE plan_id = %s LIMIT 1", (plan_id,)).fetchone():
             connection.execute("UPDATE plans SET hidden = true WHERE id = %s AND owner_id = %s",
                                (plan_id, owner["id"]))
