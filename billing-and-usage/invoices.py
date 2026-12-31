@@ -78,7 +78,8 @@ def customers_to_invoice(connection, owner_id, month):
         " ORDER BY lower(c.name), c.id",
         {"customers": locked, "month": month}).fetchall()
     if not rows:
-        raise HTTPException(409, f"{month:%Y-%m} has already been invoiced.")
+        raise HTTPException(409, f"{month:%B %Y} already has invoices, so nothing new was made."
+                                 " Choose another month to close, or find its invoices in the list below.")
     return rows
 
 

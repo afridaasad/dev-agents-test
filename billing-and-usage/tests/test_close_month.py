@@ -245,6 +245,14 @@ def test_a_second_close_is_refused(owner, acme):
     assert entries(owner) == history_before
 
 
+def test_a_second_close_says_what_happened_and_what_to_do_next(owner, acme):
+    closed(owner)
+
+    assert close(owner).json()["detail"] == (
+        "May 2025 already has invoices, so nothing new was made."
+        " Choose another month to close, or find its invoices in the list below.")
+
+
 def test_closing_again_invoices_only_a_customer_who_has_none(owner, starter, acme):
     closed(owner)
     before = stored()
