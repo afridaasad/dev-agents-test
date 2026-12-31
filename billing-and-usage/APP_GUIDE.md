@@ -9,9 +9,14 @@ All are on the app's front address. The part after `#` picks the page.
   **Create an owner account**.
 - **Create account** (`#/signup`): fields **Email** and **Password** (8 to 200 characters), button
   **Create account**, link **Go to sign in**. Creating an account signs you in.
-- **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
-  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers**, **Usage**,
-  **Invoices** and **History** links. A customer admin has **Home** and **Invoices** only.
+- **Signed in**: a sidebar with the logo, your email and a **Sign out** button. Owners have **Dashboard**,
+  **Plans**, **Customers**, **Usage**, **Invoices** and **History** links. A customer admin has **Home** and
+  **Invoices** only.
+- **Dashboard** (`#/`, owners only): **Expected income this month** (the plan price of every customer plus their
+  extra cost so far), **Overdue total** (unpaid invoices older than 30 days, with a **See invoices** link), a
+  table **Customers over their limit** (more than included this month; columns **Customer**, **Plan**,
+  **AI calls**, **Minutes**; a name opens the customer) and a table **Customers by plan** (columns **Plan**,
+  **Customers**; plans with nobody show 0). Months are UTC.
 - **Customer admin, Home** (`#/`): titled with the company's name, with the plan and the **Current month** table
   (same columns and warnings as on the owner's customer page) and the extra cost so far. Read-only.
 - **Customer admin, Invoices** (`#/my-invoices`): their own invoices, newest month first, with columns **Month**,
@@ -136,6 +141,10 @@ The sign-in is kept in the cookie `billing_session`.
     `Month`, `Invoice date`, `Plan`, `Total (USD)`, `Status`.
   - `POST api/invoices/{id}/paid` with `{"paid": true}` or `{"paid": false}`: 200 invoice. 400 for any other
     value, 404 if it is not your invoice.
+- `GET api/dashboard` (owner only; 401 and 403 as above): 200 `{"month": "YYYY-MM", "plans": [{"plan_id",
+  "plan_name", "customers"}], "expected_income", "overdue_total", "over_limit": [{"customer_id",
+  "customer_name", "plan_name", "calls": {"used", "included"}, "minutes": {"used", "included"}}]}`; amounts are
+  text such as `"199.18"`.
 - Customer admin only, read-only (401 when not signed in, 403 for an owner). They answer for the signed-in
   admin's own company; all other addresses above that say "owner only" answer 403 to an admin.
   - `GET api/my/summary`: 200, as `GET api/customers/{id}/summary` plus `"customer_name"`.

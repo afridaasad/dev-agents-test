@@ -163,6 +163,11 @@ h2 { font-size: 1.15rem; }
 
 #my-heading, #my-invoice-heading, #my-facts, #my-invoice-facts { overflow-wrap: anywhere; }
 
+.figures { display: flex; flex-wrap: wrap; gap: 1rem; }
+.figures .card { flex: 1 1 14rem; min-width: 0; }
+.figures h2, .figures p { margin: 0; }
+.figure { color: var(--ink); font-size: 1.75rem; font-weight: 700; overflow-wrap: anywhere; }
+
 /* A printed page has no menu, links back or buttons. */
 @media print {
   body { background: #fff; }
@@ -184,6 +189,7 @@ h2 { font-size: 1.15rem; }
   #summary-table td::before { flex-basis: 8rem; }
   #invoices-table td::before, #my-invoices-table td::before, #my-invoice-lines td::before { flex-basis: 7rem; }
   #my-summary-table td::before { flex-basis: 8rem; }
+  #dashboard-plans td::before, #dashboard-over-limit td::before { flex-basis: 6rem; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }

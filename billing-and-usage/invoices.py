@@ -194,6 +194,12 @@ def find(connection, owner_id, invoice_id, customer_id=None):
     return summary(row)
 
 
+def overdue_total(connection, owner_id):
+    """What the owner's overdue invoices add up to, in cents."""
+    rows = connection.execute(SELECT + " WHERE status = 'overdue'", query_values(owner_id)).fetchall()
+    return sum(int(summary_row[6]) for summary_row in rows)
+
+
 def as_text(value):
     """A cell that a spreadsheet shows as written."""
     return "'" + value if value.startswith(FORMULA_STARTS) else value

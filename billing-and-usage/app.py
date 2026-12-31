@@ -8,6 +8,7 @@ from fastapi.staticfiles import StaticFiles
 
 import auth
 import customers
+import dashboard
 import db
 import history
 import invoices
@@ -34,6 +35,7 @@ app.include_router(customers.router)
 app.include_router(usage.router)
 app.include_router(invoices.router)
 app.include_router(my.router)
+app.include_router(dashboard.router)
 
 
 @app.get("/health")

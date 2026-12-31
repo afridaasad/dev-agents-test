@@ -57,8 +57,10 @@ function showPage() {
   if (onMyUsage) loadMyUsage();
   if (onMyInvoices) loadMyInvoices();
   if (myInvoiceId) loadMyInvoice(myInvoiceId);
-  document.getElementById("home-page").hidden =
-    isAdmin || onHistory || onPlans || onCustomers || onUsage || onInvoices || Boolean(customerId);
+  const onDashboard =
+    !(isAdmin || onHistory || onPlans || onCustomers || onUsage || onInvoices || customerId);
+  document.getElementById("dashboard-page").hidden = !onDashboard;
+  if (onDashboard && isOwner) loadDashboard();
   document.getElementById("invoices-page").hidden = !onInvoices;
   if (onInvoices) openInvoices();
   document.getElementById("customer-page").hidden = !customerId;
@@ -96,12 +98,14 @@ function showAccount(account) {
   document.getElementById("account-email").textContent = account ? account.email : "";
   if (account && location.hash === "#/signup") location.hash = "#/";
   isOwner = Boolean(account) && account.role === "owner";
+  document.getElementById("home-link").textContent = isOwner ? "Dashboard" : "Home";
   document.getElementById("history-link").hidden = !isOwner;
   document.getElementById("plans-link").hidden = !isOwner;
   document.getElementById("customers-link").hidden = !isOwner;
   document.getElementById("usage-link").hidden = !isOwner;
   document.getElementById("invoices-link").hidden = !isOwner;
   document.getElementById("my-invoices-link").hidden = account?.role !== "customer_admin";
+  clearDashboard();
   clearMine();
   clearInvoices();
   clearHistory();

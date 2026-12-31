@@ -62,7 +62,7 @@
         <span>Billing and Usage</span>
       </div>
       <nav aria-label="Main">
-        <a href="#/">Home</a>
+        <a id="home-link" href="#/">Home</a>
         <a id="plans-link" href="#/plans" hidden>Plans</a>
         <a id="customers-link" href="#/customers" hidden>Customers</a>
         <a id="usage-link" href="#/usage" hidden>Usage</a>
@@ -77,9 +77,44 @@
       </div>
     </header>
     <main>
-      <section id="home-page">
-        <h1>Welcome to Billing and Usage</h1>
-        <p class="card">See what each customer has used and what they owe.</p>
+      <section id="dashboard-page">
+        <h1>Dashboard</h1>
+        <p id="dashboard-error" class="error" role="alert"></p>
+        <p id="dashboard-note" class="card" role="status" hidden>Loading…</p>
+        <div id="dashboard-detail" hidden>
+          <p id="dashboard-month" class="hint"></p>
+          <div class="figures">
+            <div class="card">
+              <h2>Expected income this month</h2>
+              <p id="dashboard-income" class="figure"></p>
+              <p class="hint">Plan prices plus extra usage so far.</p>
+            </div>
+            <div class="card">
+              <h2>Overdue total</h2>
+              <p id="dashboard-overdue" class="figure"></p>
+              <p class="hint">Unpaid invoices older than 30 days. <a href="#/invoices">See invoices</a></p>
+            </div>
+          </div>
+          <h2 id="dashboard-over-limit-title">Customers over their limit</h2>
+          <p id="dashboard-over-limit-empty" class="card" hidden></p>
+          <table id="dashboard-over-limit" class="records" aria-labelledby="dashboard-over-limit-title" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Customer</th><th scope="col">Plan</th>
+                <th scope="col">AI calls</th><th scope="col">Minutes</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-over-limit-rows"></tbody>
+          </table>
+          <h2 id="dashboard-plans-title">Customers by plan</h2>
+          <p id="dashboard-plans-empty" class="card" hidden></p>
+          <table id="dashboard-plans" class="records" aria-labelledby="dashboard-plans-title" hidden>
+            <thead>
+              <tr><th scope="col">Plan</th><th scope="col">Customers</th></tr>
+            </thead>
+            <tbody id="dashboard-plans-rows"></tbody>
+          </table>
+        </div>
       </section>
 
       <section id="my-usage-page" hidden>
@@ -441,5 +476,6 @@
   <script src="static/usage.js"></script>
   <script src="static/invoices.js"></script>
   <script src="static/my.js"></script>
+  <script src="static/dashboard.js"></script>
 </body>
 </html>
