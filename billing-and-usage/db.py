@@ -68,6 +68,25 @@ TABLES = (
         cancelled_at timestamptz,
         cancel_reason text NOT NULL DEFAULT '')""",
     "CREATE INDEX IF NOT EXISTS usage_by_customer ON usage_entries (customer_id, used_on)",
+    # An invoice keeps its own copy of names, prices and amounts, so later changes cannot alter it.
+    # Amounts are numeric: the largest usage at the largest price does not fit in a bigint.
+    """CREATE TABLE IF NOT EXISTS invoices (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        customer_id bigint NOT NULL REFERENCES customers (id),
+        month date NOT NULL,
+        invoice_date date NOT NULL,
+        customer_name text NOT NULL,
+        plan_name text NOT NULL,
+        total_cents numeric NOT NULL,
+        UNIQUE (customer_id, month))""",
+    """CREATE TABLE IF NOT EXISTS invoice_lines (
+        invoice_id bigint NOT NULL REFERENCES invoices (id),
+        position integer NOT NULL,
+        description text NOT NULL,
+        quantity numeric NOT NULL,
+        unit_price_cents bigint NOT NULL,
+        amount_cents numeric NOT NULL,
+        PRIMARY KEY (invoice_id, position))""",
 )
 
 

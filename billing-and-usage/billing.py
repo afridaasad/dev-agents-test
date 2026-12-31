@@ -42,3 +42,16 @@ def month_line(used, included, price_cents):
     extra = max(used - included, 0)
     return {"used": used, "included": included, "remaining": max(included - used, 0), "extra": extra,
             "extra_cost_cents": extra * price_cents, "warning": warning(used, included)}
+
+
+def invoice_lines(plan_name, price_cents, calls, minutes):
+    """The plan price, then a line for each kind with extra use.
+
+    calls and minutes are each (used, included, price in cents of one extra).
+    """
+    lines = [(f"Plan {plan_name}", 1, price_cents, price_cents)]
+    for description, (used, included, extra_price) in (("Extra AI calls", calls), ("Extra minutes", minutes)):
+        month = month_line(used, included, extra_price)
+        if month["extra"]:
+            lines.append((description, month["extra"], extra_price, month["extra_cost_cents"]))
+    return lines

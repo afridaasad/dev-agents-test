@@ -10,8 +10,14 @@ All are on the app's front address. The part after `#` picks the page.
 - **Create account** (`#/signup`): fields **Email** and **Password** (8 to 200 characters), button
   **Create account**, link **Go to sign in**. Creating an account signs you in.
 - **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
-  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers**, **Usage** and
-  **History** links.
+  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers**, **Usage**,
+  **Invoices** and **History** links.
+- **Invoices** (`#/invoices`, owners only): **Month** (starts as last month, UTC; `YYYY-MM` if your browser has
+  no month picker), **Invoice date** (starts as today; empty means today; not in the future and not before the
+  month ended) and a **Close month** button, which asks you to confirm. Only finished months can be closed. It
+  makes one invoice for each customer of that month who has none yet (plan price plus extra usage) and lists
+  their names and totals. Invoices never change, and usage in an invoiced month cannot be recorded or cancelled
+  for that customer.
 - **Usage** (`#/usage`, owners only): a table, newest date first, with columns **Date**, **Customer**, **Type**
   (AI calls, Minutes), **Amount**, **Note**, **Status** (Recorded, or Cancelled with the reason) and **Actions**
   (cards on a narrow screen). Above it: a **Search** box (customer name, note or reason, any letter case),
@@ -52,7 +58,7 @@ All are on the app's front address. The part after `#` picks the page.
   columns **When**, **Who**, **Action** and **What** (cards on a narrow screen), a **Search** box (matches who,
   action or what, any letter case) and an **Action** filter: All actions, Added, Changed, Cancelled, Deleted.
   Adding, changing and deleting a plan, adding a customer, changing a customer's plan, making a new invite link, setting a password
-  from a link, and recording and cancelling usage are recorded. Before any of these it says "Nothing has happened yet".
+  from a link, recording and cancelling usage, and making invoices are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
 
@@ -98,9 +104,14 @@ The sign-in is kept in the cookie `billing_session`.
     `{"usage": [entry]}`, newest date first.
   - `POST api/usage` with `{"customer_id", "date", "type", "amount", "note"}` (`note` optional): 201 entry.
     400 for a bad value, a future date or a date before the customer's first month, 404 if the customer is
-    not yours.
+    not yours, 409 if that month is already invoiced for the customer.
   - `POST api/usage/{id}/cancel` with `{"reason"}`: 200 entry. 400 without a reason, 404 if the entry is not
-    yours, 409 if it is already cancelled.
+    yours, 409 if it is already cancelled or its month is already invoiced.
+- `POST api/invoices/close` (owner only; 401 and 403 as above) with `{"month": "YYYY-MM", "invoice_date"}`
+  (`invoice_date` optional, `YYYY-MM-DD`): 201 `{"invoices": [invoice]}`, the ones just made, by customer name.
+  An invoice is `{"id", "customer_id", "customer_name", "month", "invoice_date", "plan_name", "lines", "total"}`
+  and a line is `{"description", "quantity", "unit_price", "amount"}`. 400 for a bad or unfinished month or a
+  bad invoice date, 409 if there is no customer to invoice or the month is already invoiced.
 - `POST api/invite` (no login) with `{"token", "password"}`: 200 `{"email", "role": "customer_admin"}` and
   signs in. 400 for a bad password length, 404 if the link is used, replaced, expired or unknown, 409 if the
   email has since got an account of its own.

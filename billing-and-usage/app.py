@@ -10,6 +10,7 @@ import auth
 import customers
 import db
 import history
+import invoices
 import plans
 import usage
 
@@ -30,6 +31,7 @@ app.include_router(history.router)
 app.include_router(plans.router)
 app.include_router(customers.router)
 app.include_router(usage.router)
+app.include_router(invoices.router)
 
 
 @app.get("/health")

@@ -66,6 +66,7 @@
         <a id="plans-link" href="#/plans" hidden>Plans</a>
         <a id="customers-link" href="#/customers" hidden>Customers</a>
         <a id="usage-link" href="#/usage" hidden>Usage</a>
+        <a id="invoices-link" href="#/invoices" hidden>Invoices</a>
         <a id="history-link" href="#/history" hidden>History</a>
       </nav>
       <div class="account">
@@ -293,6 +294,20 @@
         </dialog>
       </section>
 
+      <section id="invoices-page" hidden>
+        <h1>Invoices</h1>
+        <form id="close-form" class="filters" method="post">
+          <label for="close-month">Month</label>
+          <input id="close-month" name="month" type="month" placeholder="YYYY-MM" required>
+          <label for="close-date">Invoice date</label>
+          <input id="close-date" name="invoice_date" type="date">
+          <button type="submit">Close month</button>
+        </form>
+        <p class="hint">Closing a finished month makes one invoice for each customer: plan price plus extra usage. An invoice cannot be changed afterwards.</p>
+        <p id="close-error" class="error" role="alert"></p>
+        <p id="close-note" class="card" role="status" hidden></p>
+      </section>
+
       <section id="history-page" hidden>
         <h1>History</h1>
         <form id="history-filters" class="filters" role="search">
@@ -323,5 +338,6 @@
   <script src="static/plans.js"></script>
   <script src="static/customers.js"></script>
   <script src="static/usage.js"></script>
+  <script src="static/invoices.js"></script>
 </body>
 </html>

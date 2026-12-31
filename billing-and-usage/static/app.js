@@ -44,9 +44,12 @@ function showPage() {
   const onPlans = isOwner && location.hash === "#/plans";
   const onCustomers = isOwner && location.hash === "#/customers";
   const onUsage = isOwner && location.hash === "#/usage";
+  const onInvoices = isOwner && location.hash === "#/invoices";
   const customerId = isOwner ? (location.hash.match(/^#\/customers\/([0-9]+)$/) || [])[1] : undefined;
   document.getElementById("home-page").hidden =
-    onHistory || onPlans || onCustomers || onUsage || Boolean(customerId);
+    onHistory || onPlans || onCustomers || onUsage || onInvoices || Boolean(customerId);
+  document.getElementById("invoices-page").hidden = !onInvoices;
+  if (onInvoices) openInvoices();
   document.getElementById("customer-page").hidden = !customerId;
   document.getElementById("usage-page").hidden = !onUsage;
   if (!onUsage) closeUsageDialogs();
@@ -86,6 +89,8 @@ function showAccount(account) {
   document.getElementById("plans-link").hidden = !isOwner;
   document.getElementById("customers-link").hidden = !isOwner;
   document.getElementById("usage-link").hidden = !isOwner;
+  document.getElementById("invoices-link").hidden = !isOwner;
+  clearInvoices();
   clearHistory();
   clearPlans();
   clearCustomers();

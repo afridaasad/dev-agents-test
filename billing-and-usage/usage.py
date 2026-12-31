@@ -83,13 +83,32 @@ def find(connection, owner_id, entry_id, lock=""):
 
 def totals(connection, customer_id, month):
     """What counts for one customer in the month that starts on the given day."""
+    return totals_by_customer(connection, [customer_id], month)[customer_id]
+
+
+def totals_by_customer(connection, customer_ids, month):
+    """The same for several customers at once, as {customer id: {type: total}}."""
     rows = connection.execute(
-        "SELECT kind, sum(amount) FROM usage_entries"
-        " WHERE customer_id = %(customer)s AND cancelled_at IS NULL"
+        "SELECT customer_id, kind, sum(amount) FROM usage_entries"
+        " WHERE customer_id = ANY(%(customers)s) AND cancelled_at IS NULL"
         " AND used_on >= %(month)s AND used_on < %(month)s + interval '1 month'"
-        " GROUP BY kind",
-        {"customer": customer_id, "month": month}).fetchall()
-    return {**dict.fromkeys(TYPES, 0), **{kind: int(total) for kind, total in rows}}
+        " GROUP BY customer_id, kind",
+        {"customers": customer_ids, "month": month}).fetchall()
+    found = {customer_id: dict.fromkeys(TYPES, 0) for customer_id in customer_ids}
+    for customer_id, kind, total in rows:
+        found[customer_id][kind] = int(total)
+    return found
+
+
+def refuse_if_invoiced(connection, customer_id, day):
+    """An invoice never changes, so neither does the usage it was made from.
+
+    The caller has locked the customer's row, so the month cannot be closed in the meantime.
+    """
+    if connection.execute("SELECT 1 FROM invoices WHERE customer_id = %s AND month = %s",
+                          (customer_id, day.replace(day=1))).fetchone():
+        raise HTTPException(409, f"This customer's invoice for {day:%Y-%m} has already been made,"
+                                 " so usage in that month cannot be added or cancelled.")
 
 
 def describe(entry):
@@ -123,7 +142,7 @@ def add_usage(body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
     customer_id, day, kind, amount, note = read_usage(body)
     with db.connect() as connection:
         customer = connection.execute(
-            "SELECT customer_since FROM customers WHERE id = %s AND owner_id = %s",
+            "SELECT customer_since FROM customers WHERE id = %s AND owner_id = %s FOR SHARE",
             (customer_id, owner["id"])).fetchone()
         if not customer:
             raise HTTPException(404, NO_CUSTOMER)
@@ -131,6 +150,7 @@ def add_usage(body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
         if day < since.replace(day=1):
             raise HTTPException(400, "The date is before the month of this customer's"
                                      f" 'Customer since' date, {since.isoformat()}.")
+        refuse_if_invoiced(connection, customer_id, day)
         entry_id = connection.execute(
             "INSERT INTO usage_entries (customer_id, used_on, kind, amount, note)"
             " VALUES (%s, %s, %s, %s, %s) RETURNING id",
@@ -146,10 +166,16 @@ def cancel_usage(entry_id: str, body=Depends(auth.json_body), owner=Depends(auth
         raise HTTPException(404, NOT_FOUND)
     reason = read_reason(body)
     with db.connect() as connection:
+        # The customer first, so that the month cannot be closed while this entry is being cancelled.
+        connection.execute(
+            "SELECT 1 FROM customers WHERE owner_id = %s"
+            " AND id = (SELECT customer_id FROM usage_entries WHERE id = %s) FOR SHARE",
+            (owner["id"], int(entry_id)))
         # Locked so that two requests cannot both cancel it.
         entry = find(connection, owner["id"], int(entry_id), " FOR UPDATE OF u")
         if entry["status"] == "cancelled":
             raise HTTPException(409, "That entry is already cancelled.")
+        refuse_if_invoiced(connection, entry["customer_id"], date.fromisoformat(entry["date"]))
         connection.execute(
             "UPDATE usage_entries SET cancelled_at = now(), cancel_reason = %s WHERE id = %s",
             (reason, entry["id"]))

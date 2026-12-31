@@ -19,6 +19,13 @@ def record(connection, owner_id, actor, action, what):
         (owner_id, actor["id"], action, what))
 
 
+def record_many(connection, owner_id, actor, action, whats):
+    """record() for several things changed at once, sent to the database together."""
+    connection.cursor().executemany(
+        "INSERT INTO history (owner_id, actor_id, action, what) VALUES (%s, %s, %s, %s)",
+        [(owner_id, actor["id"], action, what) for what in whats])
+
+
 @router.get("/history")
 def list_history(search: str = "", action: str = "", owner=Depends(auth.current_owner)):
     # The database cannot take a zero character. strpos treats the rest of the text literally.
