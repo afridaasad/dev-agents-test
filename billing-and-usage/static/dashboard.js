@@ -4,25 +4,13 @@ const dashboardNote = document.getElementById("dashboard-note");
 const dashboardError = document.getElementById("dashboard-error");
 let dashboardRequest = 0; // only the answer to the latest request is shown
 
-// A table row from [column name, text or element] pairs.
-function dashboardRow(values) {
-  const row = document.createElement("tr");
-  for (const [label, content] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.append(content);
-    row.append(cell);
-  }
-  return row;
-}
-
 function overLimitRow(customer) {
   const link = document.createElement("a");
   link.href = `#/customers/${customer.customer_id}`;
   link.textContent = customer.customer_name;
   const amount = ({ used, included }) =>
     `${used.toLocaleString("en-US")} used, ${included.toLocaleString("en-US")} included`;
-  return dashboardRow([["Customer", link], ["Plan", customer.plan_name],
+  return labelledRow([["Customer", link], ["Plan", customer.plan_name],
     ["AI calls", amount(customer.calls)], ["Minutes", amount(customer.minutes)]]);
 }
 
@@ -41,7 +29,7 @@ function showDashboard(data) {
   document.getElementById("dashboard-income").textContent = `$${data.expected_income}`;
   document.getElementById("dashboard-overdue").textContent = `$${data.overdue_total}`;
   showDashboardList("plans",
-    data.plans.map((plan) => dashboardRow([["Plan", plan.plan_name], ["Customers", String(plan.customers)]])),
+    data.plans.map((plan) => labelledRow([["Plan", plan.plan_name], ["Customers", String(plan.customers)]])),
     "No plans yet. Add your first one on the Plans page.");
   showDashboardList("over-limit", data.over_limit.map(overLimitRow), hasCustomers
     ? "No customer is over their limit this month. Record new usage on the Usage page."

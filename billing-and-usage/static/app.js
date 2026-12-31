@@ -26,6 +26,18 @@ async function call(address, body) {
   }
 }
 
+// A table row from [column name, text or element] pairs. The names label the cells on a narrow screen.
+function labelledRow(values) {
+  const row = document.createElement("tr");
+  for (const [label, content] of values) {
+    const cell = document.createElement("td");
+    cell.dataset.label = label;
+    cell.append(content);
+    row.append(cell);
+  }
+  return row;
+}
+
 function markCurrentPage() {
   const current = location.hash || "#/";
   for (const link of document.querySelectorAll("nav a")) {

@@ -25,17 +25,6 @@ function showNote(note, text) {
   note.hidden = !text;
 }
 
-function labelledRow(values) {
-  const row = document.createElement("tr");
-  for (const [label, content] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.append(content);
-    row.append(cell);
-  }
-  return row;
-}
-
 function statusMark(status) {
   const mark = document.createElement("span");
   if (status === "overdue") mark.className = "badge limit";

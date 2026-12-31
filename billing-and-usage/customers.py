@@ -22,16 +22,17 @@ NOT_FOUND = "That customer was not found."
 NO_PLAN = "That plan was not found. It may have been deleted."
 EMAIL_TAKEN = "That email is already in use. Enter a different one."
 BAD_LINK = "This invite link does not work. It may have been used, replaced or expired. Ask for a new link."
-# The plan of a customer is the latest one that has started by the given month.
+# The plan of a customer (c) in a month is the latest one that has started by then, as cp.plan_id.
+PLAN_IN_MONTH = (
+    " JOIN LATERAL (SELECT plan_id FROM customer_plans WHERE customer_id = c.id"
+    "               AND starts_month <= %(month)s ORDER BY starts_month DESC LIMIT 1) cp ON true")
 SELECT = (
     "SELECT c.id, c.name, c.email, p.id, p.name, c.customer_since,"
     " CASE WHEN c.user_id IS NOT NULL THEN 'active'"
     "      WHEN EXISTS (SELECT 1 FROM invites i WHERE i.customer_id = c.id AND i.expires_at > now())"
     "      THEN 'invited' ELSE 'invite_expired' END,"
     " nx.plan_id, np.name, nx.starts_month"
-    " FROM customers c"
-    " JOIN LATERAL (SELECT plan_id FROM customer_plans WHERE customer_id = c.id"
-    "               AND starts_month <= %(month)s ORDER BY starts_month DESC LIMIT 1) cp ON true"
+    " FROM customers c" + PLAN_IN_MONTH +
     " JOIN plans p ON p.id = cp.plan_id"
     # A waiting change: there is at most one, because a new change replaces it.
     " LEFT JOIN customer_plans nx ON nx.customer_id = c.id AND nx.starts_month > %(month)s"

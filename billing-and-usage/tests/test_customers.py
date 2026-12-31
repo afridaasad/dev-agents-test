@@ -7,8 +7,9 @@ import pytest
 from fastapi.testclient import TestClient
 
 import app as application
+import auth
 import db
-from test_auth import assert_signed_out, rows, sign_in, sign_out
+from test_auth import assert_signed_out, rows, sign_in
 from test_history import EMAIL, OTHER, PASSWORD, Page, add_customer_admin, browser, entries, sign_up
 from test_plans import add as add_plan
 from test_plans import delete as delete_plan
@@ -287,11 +288,27 @@ def test_a_made_up_link_is_refused(owner, plan, token):
     assert_link_refused(accept(browser(), token))
 
 
+@pytest.mark.parametrize("typed", [ADMIN, f"  {ADMIN.upper()} "])
+def test_an_invited_email_cannot_create_an_owner_account(owner, plan, typed):
+    added = add(owner, plan)
+    expire_in("-1 second")  # it stays the customer's email even when the link has run out
+    visitor = browser()
+    response = visitor.post("/api/signup", json={"email": typed, "password": PASSWORD})
+    assert response.status_code == 409, response.text
+    assert "invite link" in response.json()["detail"]
+    assert_signed_out(visitor)
+    assert len(rows("users")) == 1
+
+    fresh = token_of(new_link(owner, added["id"]).json())
+    assert accept(visitor, fresh).json() == {"email": ADMIN, "role": "customer_admin"}
+
+
 def test_a_link_cannot_take_over_an_account_made_since(owner, plan):
     token = token_of(add(owner, plan))
+    with db.connect() as connection:  # sign-up refuses this email, so the account is made directly
+        connection.execute("INSERT INTO users (email, password_hash, role) VALUES (%s, %s, 'owner')",
+                           (ADMIN, auth.hash_password(PASSWORD)))
     taker = browser()
-    sign_up(taker, ADMIN)
-    sign_out(taker)
     response = accept(browser(), token, NEW_PASSWORD)
     assert response.status_code == 409, response.text
     assert sign_in(taker, ADMIN, NEW_PASSWORD).status_code == 401

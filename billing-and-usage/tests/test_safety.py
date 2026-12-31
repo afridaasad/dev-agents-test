@@ -4,6 +4,7 @@ changing an address. APP_GUIDE.md tells an outsider how to use the app and set u
 The guide's "## Test data" section gives its steps in order, each written as `POST api/...` with `{json}`."""
 import json
 import re
+import secrets
 from datetime import date
 from pathlib import Path
 
@@ -220,6 +221,9 @@ def test_following_the_guides_test_data_steps_works(client, clock):
 
     for address, written in steps:
         sent = json.loads(written)
+        assert "password" not in sent, "the guide must not hold a password"
+        if address in ("api/signup", "api/invite"):
+            sent["password"] = secrets.token_urlsafe(12)  # the reader chooses their own
         if address == "api/signup":
             owners.append(browser())
             visitor = owners[-1]

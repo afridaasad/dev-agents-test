@@ -104,7 +104,8 @@ Every `POST` must send JSON (`Content-Type: application/json`). A refusal answer
 The sign-in is kept in the cookie `billing_session`.
 - `GET health` (no login). Response: `{"commit": "dev"}`, or the contents of the file `COMMIT`.
 - `POST api/signup` with `{"email", "password"}`: 201 `{"email", "role": "owner"}`. 400 for a bad email or
-  password length, 409 if the email already has an account.
+  password length, 409 if the email already has an account, or is a customer's admin email whose invite link
+  has not been used yet (set the password from the link instead).
 - `POST api/signin` with `{"email", "password"}`: 200 `{"email", "role"}`. 401 if either is wrong.
 - `POST api/signout` with `{}`: 200 `{"signed_out": true}`.
 - `GET api/me`: 200 `{"email", "role"}`, or 401 when not signed in.
@@ -178,17 +179,20 @@ if any below is already taken, use another. Keep each sign-in's cookie apart (in
 window for the second owner and for the admin). All steps after the two sign-ups are done as the first owner,
 except step 5.
 
-1. First owner: `POST api/signup` with `{"email": "owner1@example.com", "password": "test-password-1"}`
+No passwords are written here. In steps 1, 2 and 5, add a `password` of your own choosing (8 to 200
+characters) to what is shown.
+
+1. First owner: `POST api/signup` with `{"email": "owner1@example.com"}` and your password
    (page **Create account**).
 2. Second owner, who must see none of what follows: `POST api/signup` with
-   `{"email": "owner2@example.com", "password": "test-password-2"}`.
+   `{"email": "owner2@example.com"}` and a password.
 3. A plan: `POST api/plans` with `{"name": "Starter", "monthly_price": "49.00", "included_ai_calls": 1000,
    "included_minutes": 500, "extra_call_price": "0.05", "extra_minute_price": "0.29"}` (**Add plan**). Note
    the `id` in the answer.
 4. First customer: `POST api/customers` with `{"name": "Acme Builders", "email": "admin@acme.example",
    "plan_id": 1, "customer_since": "2026-03-01"}` (**Add customer**). Use the plan's `id` as `plan_id`. Note
    the customer's `id` and the `invite_link` in the answer.
-5. Its admin, not signed in: `POST api/invite` with `{"token": "TOKEN", "password": "test-password-3"}`,
+5. Its admin, not signed in: `POST api/invite` with `{"token": "TOKEN"}` and a password,
    where `TOKEN` is the part of `invite_link` after `#/invite/` (or open the link and use **Set password**).
 6. Second customer, whose admin can be set up the same way: `POST api/customers` with
    `{"name": "Beta Homes", "email": "admin@beta.example", "plan_id": 1, "customer_since": "2026-03-01"}`.

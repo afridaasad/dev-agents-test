@@ -10,6 +10,7 @@ from fastapi import APIRouter, Depends, HTTPException, Response
 
 import auth
 import billing
+import customers
 import db
 import history
 import usage
@@ -81,9 +82,7 @@ def customers_to_invoice(connection, owner_id, month):
     rows = connection.execute(
         "SELECT c.id, c.name, p.name, p.monthly_price_cents, p.included_ai_calls, p.included_minutes,"
         " p.extra_call_price_cents, p.extra_minute_price_cents"
-        " FROM customers c"
-        " JOIN LATERAL (SELECT plan_id FROM customer_plans WHERE customer_id = c.id"
-        "               AND starts_month <= %(month)s ORDER BY starts_month DESC LIMIT 1) cp ON true"
+        " FROM customers c" + customers.PLAN_IN_MONTH +
         " JOIN plans p ON p.id = cp.plan_id"
         " WHERE c.id = ANY(%(customers)s)"
         " AND NOT EXISTS (SELECT 1 FROM invoices i WHERE i.customer_id = c.id AND i.month = %(month)s)"

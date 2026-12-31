@@ -116,6 +116,11 @@ def sign_up(request: Request, response: Response, body=Depends(json_body)):
     check_password(password)
     hashed = hash_password(password)  # before connecting: it is slow on purpose
     with db.connect() as connection:
+        # An owner account on a customer admin's email would leave their invite link unusable for good.
+        if connection.execute("SELECT 1 FROM customers WHERE email = %s AND user_id IS NULL",
+                              (email,)).fetchone():
+            raise HTTPException(409, "That email has been invited as a customer's admin. Use your invite link"
+                                     " to set a password, or ask whoever invited you for a new one.")
         row = connection.execute(
             "INSERT INTO users (email, password_hash, role) VALUES (%s, %s, 'owner')"
             " ON CONFLICT (email) DO NOTHING RETURNING id",

@@ -6,6 +6,7 @@ import billing
 import db
 import invoices
 import usage
+from customers import PLAN_IN_MONTH
 
 router = APIRouter(prefix="/api/dashboard")
 
@@ -23,9 +24,7 @@ def owners_plans(connection, owner_id):
 def current_customers(connection, owner_id, month):
     """Each customer by name, with the plan they are on in the month that starts on the given day."""
     return connection.execute(
-        "SELECT c.id, c.name, cp.plan_id FROM customers c"
-        " JOIN LATERAL (SELECT plan_id FROM customer_plans WHERE customer_id = c.id"
-        "               AND starts_month <= %(month)s ORDER BY starts_month DESC LIMIT 1) cp ON true"
+        "SELECT c.id, c.name, cp.plan_id FROM customers c" + PLAN_IN_MONTH +
         " WHERE c.owner_id = %(owner)s ORDER BY lower(c.name), c.id",
         {"owner": owner_id, "month": month}).fetchall()
 
