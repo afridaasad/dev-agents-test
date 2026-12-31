@@ -63,14 +63,16 @@ function showPage() {
   const onMyInvoices = isAdmin && location.hash === "#/my-invoices";
   const myInvoiceId = isAdmin ? (location.hash.match(/^#\/my-invoices\/([0-9]+)$/) || [])[1] : undefined;
   const onMyUsage = isAdmin && !onMyInvoices && !myInvoiceId;
+  // Both kinds of account see one invoice on the same page, each at their own address.
+  const invoiceId = isOwner ? (location.hash.match(/^#\/invoices\/([0-9]+)$/) || [])[1] : myInvoiceId;
   document.getElementById("my-usage-page").hidden = !onMyUsage;
   document.getElementById("my-invoices-page").hidden = !onMyInvoices;
-  document.getElementById("my-invoice-page").hidden = !myInvoiceId;
+  document.getElementById("my-invoice-page").hidden = !invoiceId;
   if (onMyUsage) loadMyUsage();
   if (onMyInvoices) loadMyInvoices();
-  if (myInvoiceId) loadMyInvoice(myInvoiceId);
+  if (invoiceId) loadMyInvoice(invoiceId);
   const onDashboard =
-    !(isAdmin || onHistory || onPlans || onCustomers || onUsage || onInvoices || customerId);
+    !(isAdmin || onHistory || onPlans || onCustomers || onUsage || onInvoices || customerId || invoiceId);
   document.getElementById("dashboard-page").hidden = !onDashboard;
   if (onDashboard && isOwner) loadDashboard();
   document.getElementById("invoices-page").hidden = !onInvoices;

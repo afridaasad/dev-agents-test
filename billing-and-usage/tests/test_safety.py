@@ -34,6 +34,7 @@ RECORD_ADDRESSES = {
     ("post", "/api/plans/{plan_id}"): ("plan", STARTER),
     ("post", "/api/plans/{plan_id}/delete"): ("plan", {}),
     ("post", "/api/usage/{entry_id}/cancel"): ("entry", {"reason": "not mine"}),
+    ("get", "/api/invoices/{invoice_id}"): ("invoice", None),
     ("post", "/api/invoices/{invoice_id}/paid"): ("invoice", {"paid": True}),
     ("get", "/api/my/invoices/{invoice_id}"): ("invoice", None),
 }

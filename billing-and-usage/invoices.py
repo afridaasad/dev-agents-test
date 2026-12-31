@@ -135,6 +135,12 @@ def lines_of(connection, invoice_id):
             for description, quantity, unit_price, amount in rows]
 
 
+def with_lines(connection, owner_id, invoice_id, customer_id=None):
+    """One invoice as its own page shows it, found the way find() does."""
+    invoice = find(connection, owner_id, invoice_id, customer_id)
+    return {**invoice, "lines": lines_of(connection, invoice["id"])}
+
+
 def summary(row):
     """One invoice as the list shows it."""
     invoice = dict(zip(("id", "customer_id", "customer_name", "month", "invoice_date", "plan_name",
@@ -212,6 +218,14 @@ def export_invoices(search: str = "", month: str = "", status: str = "",
     # The mark at the start makes Excel read accented letters correctly.
     return Response(text.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
                     headers={"Content-Disposition": 'attachment; filename="invoices.csv"'})
+
+
+# Below export.csv, which would otherwise be read as an id.
+@router.get("/{invoice_id}")
+def view_invoice(invoice_id: str, owner=Depends(auth.current_owner)):
+    number = inputs.read_id(invoice_id, NOT_FOUND)
+    with db.connect() as connection:
+        return with_lines(connection, owner["id"], number)
 
 
 @router.post("/{invoice_id}/paid")

@@ -34,11 +34,15 @@ All are on the app's front address. The part after `#` picks the page.
   for that customer.
   Below is a table of all invoices, newest month first and then by customer name, with columns **Customer**,
   **Month**, **Invoice date**, **Plan**, **Total**, **Status** (Paid, Unpaid, Overdue) and **Actions** (cards on a
-  narrow screen). A row's **Mark paid** or **Mark unpaid** button changes it at once. An unpaid invoice is Overdue
+  narrow screen). Choose a customer's name to open that invoice. A row's **Mark paid** or **Mark unpaid** button changes it at once. An unpaid invoice is Overdue
   from the 31st day after its invoice date (UTC). Above the table: a **Search** box (customer or plan name, any
   letter case), an **Invoice month** filter, a **Status** filter (All statuses, Paid, Unpaid (with overdue),
   Overdue) and an **Export CSV** link, which downloads `invoices.csv` with the same filters. A name starting with
   `=`, `+`, `-` or `@` has a `'` in front of it in the file, so a spreadsheet does not run it as a formula.
+- **One invoice** (`#/invoices/{id}`, owners only; choose a customer's name in the Invoices table): the same
+  page as the customer admin's: titled "Invoice for {company}, {month}", with status, invoice date, plan, the
+  lines (**Description**, **Quantity**, **Unit price**, **Amount**), the total, a **Back to invoices** link and
+  a **Print invoice** button. **Mark paid** and **Mark unpaid** are in the Invoices table, not on this page.
 - **Usage** (`#/usage`, owners only): a table, newest date first, with columns **Date**, **Customer**, **Type**
   (AI calls, Minutes), **Amount**, **Note**, **Status** (Recorded, or Cancelled with the reason) and **Actions**
   (cards on a narrow screen). Above it: a **Search** box (customer name, note or reason, any letter case),
@@ -95,8 +99,8 @@ does not get round this.
   invoice, and 403 from every "owner only" address.
 - An owner gets 403 from the `api/my/` addresses.
 - Without signing in, every address that needs a sign-in answers 401.
-- In the pages, a second owner opening `#/customers/{id}` of the first owner's customer sees a not found
-  message. A customer admin opening an owner's page sees their own Home instead, and one opening
+- In the pages, a second owner opening `#/customers/{id}` or `#/invoices/{id}` of the first owner's customer
+  or invoice sees a not found message. A customer admin opening an owner's page sees their own Home instead, and one opening
   `#/my-invoices/{id}` of another company's invoice sees a not found message.
 
 ## Endpoints
@@ -154,6 +158,8 @@ The sign-in is kept in the cookie `billing_session`.
   "month", "invoice_date", "plan_name", "total", "status"}`; status is `paid`, `unpaid` or `overdue`.
   - `GET api/invoices?search=&month=&status=` (all optional, `month` is `YYYY-MM`, `status=unpaid` includes
     overdue ones): 200 `{"invoices": [invoice]}`.
+  - `GET api/invoices/{id}`: 200 a listed invoice plus `"lines"` (each `{"description", "quantity",
+    "unit_price", "amount"}`), 404 if it is not your invoice.
   - `GET api/invoices/export.csv` with the same filters: 200 CSV file (UTF-8) with the headings `Customer`,
     `Month`, `Invoice date`, `Plan`, `Total (USD)`, `Status`.
   - `POST api/invoices/{id}/paid` with `{"paid": true}` or `{"paid": false}`: 200 invoice. 400 for any other

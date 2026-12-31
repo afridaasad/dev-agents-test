@@ -76,6 +76,58 @@ def test_an_owner_without_invoices_has_an_empty_list(owner):
     assert listed(owner) == []
 
 
+# One invoice
+
+def view(client, invoice_id):
+    return client.get(f"/api/invoices/{invoice_id}")
+
+
+def test_the_owner_can_view_an_invoice_with_its_lines(owner, acme):
+    use(owner, acme, "calls", 1100)
+    [made] = closed(owner)
+    [row] = listed(owner)
+
+    response = view(owner, made["id"])
+
+    assert response.status_code == 200, response.text
+    assert response.json() == {**row, "lines": made["lines"]}
+    assert response.json()["total"] == "54.00"
+    assert [line["amount"] for line in made["lines"]][:2] == ["49.00", "5.00"]
+
+
+@pytest.mark.parametrize("invoice_id", ["999999999", "0", "abc", "-1", "9" * 30])
+def test_viewing_an_unknown_invoice_is_not_found(owner, invoice, invoice_id):
+    response = view(owner, invoice_id)
+    assert response.status_code == 404, response.text
+    assert "not found" in response.json()["detail"].lower()
+
+
+def test_another_owner_cannot_view_the_invoice(owner, invoice):
+    other = browser()
+    sign_up(other, OTHER)
+
+    response = view(other, invoice["id"])
+
+    assert response.status_code == 404, response.text
+    assert response.json() == view(other, 999999999).json()
+
+
+@pytest.mark.parametrize("signed_in, status", [(True, 403), (False, 401)])
+def test_only_an_owner_can_view_it_at_the_owners_address(owner, invoice, signed_in, status):
+    visitor = browser()
+    if signed_in:
+        add_customer_admin(visitor)
+
+    response = view(visitor, invoice["id"])
+
+    assert response.status_code == status, response.text
+    assert "Acme" not in response.text
+
+
+def test_the_invoice_list_links_to_the_invoice_page(client):
+    assert "`#/invoices/${invoice.id}`" in client.get("/static/invoices.js").text
+
+
 # Paid and unpaid
 
 def test_an_invoice_can_be_marked_paid_and_unpaid_again(owner, invoice):

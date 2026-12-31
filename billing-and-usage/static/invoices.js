@@ -33,8 +33,11 @@ function invoiceRow(invoice) {
   button.setAttribute("aria-label",
     `${button.textContent}: invoice for ${invoice.customer_name}, ${invoice.month}`);
   button.addEventListener("click", () => markInvoice(button, invoice.id, paid));
+  const link = document.createElement("a");
+  link.href = `#/invoices/${invoice.id}`;
+  link.textContent = invoice.customer_name;
   return labelledRow([
-    ["Customer", invoice.customer_name],
+    ["Customer", link],
     ["Month", invoice.month],
     ["Invoice date", invoice.invoice_date],
     ["Plan", invoice.plan_name],

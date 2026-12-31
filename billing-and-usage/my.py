@@ -43,5 +43,4 @@ def my_invoice(invoice_id: str, user=Depends(auth.current_admin)):
     number = inputs.read_id(invoice_id, invoices.NOT_FOUND)
     with db.connect() as connection:
         customer_id, owner_id, _ = own_customer(connection, user)
-        invoice = invoices.find(connection, owner_id, number, customer_id)
-        return {**invoice, "lines": invoices.lines_of(connection, number)}
+        return invoices.with_lines(connection, owner_id, number, customer_id)

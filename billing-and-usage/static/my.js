@@ -1,4 +1,5 @@
 // A customer admin's pages: current usage, invoices and one invoice. app.js decides when each is shown.
+// The page for one invoice is the owner's too.
 const myHeading = document.getElementById("my-heading");
 const myDetail = document.getElementById("my-detail");
 const myNote = document.getElementById("my-note");
@@ -113,7 +114,8 @@ async function loadMyInvoice(id) {
   clearMyInvoice();
   const request = myInvoiceRequest;
   showNote(myInvoiceNote, "Loading…");
-  const answer = await call(`api/my/invoices/${id}`);
+  document.getElementById("invoice-back").href = isOwner ? "#/invoices" : "#/my-invoices";
+  const answer = await call(isOwner ? `api/invoices/${id}` : `api/my/invoices/${id}`);
   if (request !== myInvoiceRequest) return;
   if (answer.status === 401) {
     showAccount(null);
