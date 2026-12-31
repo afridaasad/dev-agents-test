@@ -53,7 +53,8 @@ All are on the app's front address. The part after `#` picks the page.
   a **Search** box (name or email, any letter case), a **Plan** filter and an **Add customer** button. The form
   has **Name** (1 to 100 characters), **Admin email** (not used by any other account or customer), **Plan**,
   **Customer since** (empty means today; not in the future) and the buttons **Save customer** and **Cancel**.
-  Saving opens **Invite link** with the full address, **Copy link** and **Close**; the link is shown only then.
+  Saving opens **Invite link** with the full address in the **Link** field, and the buttons **Copy link** and
+  **Close**; the link is shown only then.
   A row's **New invite link** asks you to confirm, then shows a new link; the old one stops working.
 - **One customer** (`#/customers/{id}`, owners only; choose a name in the Customers table): titled with the
   customer's name, with **Status**, plan, admin email, customer since, a **New invite link** button and a
@@ -82,6 +83,21 @@ All are on the app's front address. The part after `#` picks the page.
   from a link, recording and cancelling usage, making invoices and marking them paid or unpaid are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
+
+## Who can see what
+Each owner is fully separate, and a customer admin sees only their own company. Changing an id in an address
+does not get round this.
+- A second owner asking for the first owner's customer, plan, usage entry or invoice by its id is told it was
+  not found (404), in the same words as for an id that does not exist. So is sending the first owner's
+  `plan_id` or `customer_id` in a new customer, plan change or usage entry. The second owner's lists, export,
+  History and Dashboard hold only their own data, and **Close month** invoices only their own customers.
+- A second customer's admin gets 404 (not found) from `GET api/my/invoices/{id}` for another company's
+  invoice, and 403 from every "owner only" address.
+- An owner gets 403 from the `api/my/` addresses.
+- Without signing in, every address that needs a sign-in answers 401.
+- In the pages, a second owner opening `#/customers/{id}` of the first owner's customer sees a not found
+  message. A customer admin opening an owner's page sees their own Home instead, and one opening
+  `#/my-invoices/{id}` of another company's invoice sees a not found message.
 
 ## Endpoints
 Every `POST` must send JSON (`Content-Type: application/json`). A refusal answers `{"detail": "<message>"}`.
@@ -156,11 +172,32 @@ The sign-in is kept in the cookie `billing_session`.
   email has since got an account of its own.
 
 ## Test data
-Create an owner on the **Create account** page or with `POST api/signup`, using any email that has no
-account yet. Each owner is separate. Add plans with **Add plan** or `POST api/plans`, for example
-`{"name": "Starter", "monthly_price": "49.00", "included_ai_calls": 1000, "included_minutes": 500,
-"extra_call_price": "0.05", "extra_minute_price": "0.29"}`. Then add a customer with **Add customer** or
-`POST api/customers`, and open its invite link (or `POST api/invite` with the token) to get a customer admin.
-Record usage with **Record usage** or `POST api/usage`, for example `{"customer_id": 1, "date": "2026-03-20",
-"type": "calls", "amount": 100, "note": "March import"}`. To use a past date, give the customer an earlier
-**Customer since** date.
+These steps give two owners, two customers, a signed-in customer admin and an overdue invoice. Do them in
+order, through the endpoints or with the matching buttons in the pages. An email can have only one account, so
+if any below is already taken, use another. Keep each sign-in's cookie apart (in a browser, use a private
+window for the second owner and for the admin). All steps after the two sign-ups are done as the first owner,
+except step 5.
+
+1. First owner: `POST api/signup` with `{"email": "owner1@example.com", "password": "test-password-1"}`
+   (page **Create account**).
+2. Second owner, who must see none of what follows: `POST api/signup` with
+   `{"email": "owner2@example.com", "password": "test-password-2"}`.
+3. A plan: `POST api/plans` with `{"name": "Starter", "monthly_price": "49.00", "included_ai_calls": 1000,
+   "included_minutes": 500, "extra_call_price": "0.05", "extra_minute_price": "0.29"}` (**Add plan**). Note
+   the `id` in the answer.
+4. First customer: `POST api/customers` with `{"name": "Acme Builders", "email": "admin@acme.example",
+   "plan_id": 1, "customer_since": "2026-03-01"}` (**Add customer**). Use the plan's `id` as `plan_id`. Note
+   the customer's `id` and the `invite_link` in the answer.
+5. Its admin, not signed in: `POST api/invite` with `{"token": "TOKEN", "password": "test-password-3"}`,
+   where `TOKEN` is the part of `invite_link` after `#/invite/` (or open the link and use **Set password**).
+6. Second customer, whose admin can be set up the same way: `POST api/customers` with
+   `{"name": "Beta Homes", "email": "admin@beta.example", "plan_id": 1, "customer_since": "2026-03-01"}`.
+7. Usage for the first customer: `POST api/usage` with `{"customer_id": 1, "date": "2026-03-20",
+   "type": "calls", "amount": 1100, "note": "March import"}` (**Record usage**). Use the first customer's `id`
+   as `customer_id`.
+8. Invoices: `POST api/invoices/close` with `{"month": "2026-03", "invoice_date": "2026-04-01"}`
+   (**Close month**). The invoice date is more than 30 days ago, so both invoices show as Overdue.
+
+The first customer's invoice for March 2026 totals 54.00 (49.00 plus 100 extra calls at 0.05), and the second
+customer's 49.00. For warnings in the current month, record usage dated today: 800 calls in total gives
+**Near limit** and 1000 gives **Limit reached**.
