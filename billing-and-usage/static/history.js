@@ -27,15 +27,8 @@ function historyRow(entry) {
   const when = new Date(entry.at).toLocaleString(undefined, {
     timeZone: "UTC", dateStyle: "medium", timeStyle: "short",
   });
-  const row = document.createElement("tr");
   const action = entry.action.charAt(0).toUpperCase() + entry.action.slice(1);
-  for (const [label, text] of [["When", `${when} UTC`], ["Who", entry.who], ["Action", action], ["What", entry.what]]) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.textContent = text;
-    row.append(cell);
-  }
-  return row;
+  return labelledRow([["When", `${when} UTC`], ["Who", entry.who], ["Action", action], ["What", entry.what]]);
 }
 
 async function loadHistory() {

@@ -26,7 +26,8 @@ async def lifespan(_app):
     yield
 
 
-app = FastAPI(title="Billing and Usage", lifespan=lifespan)
+# No documentation pages: they load scripts from outside the app and need no sign-in.
+app = FastAPI(title="Billing and Usage", lifespan=lifespan, docs_url=None, redoc_url=None, openapi_url=None)
 app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(history.router)

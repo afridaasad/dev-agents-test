@@ -71,30 +71,21 @@ function clearCustomer() {
 }
 
 function summaryRow(type, line) {
-  const row = document.createElement("tr");
-  const values = [
+  let warning = "None";
+  if (line.warning) {
+    warning = document.createElement("strong");
+    warning.className = line.warning === "Limit reached" ? "badge limit" : "badge near";
+    warning.textContent = line.warning;
+  }
+  return labelledRow([
     ["Type", type],
     ["Used", line.used.toLocaleString("en-US")],
     ["Included", line.included.toLocaleString("en-US")],
     ["Remaining", line.remaining.toLocaleString("en-US")],
     ["Over included", line.extra.toLocaleString("en-US")],
     ["Extra cost", `$${line.extra_cost}`],
-    ["Warning", line.warning],
-  ];
-  for (const [label, text] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    if (label === "Warning" && text) {
-      const badge = document.createElement("strong");
-      badge.className = text === "Limit reached" ? "badge limit" : "badge near";
-      badge.textContent = text;
-      cell.append(badge);
-    } else {
-      cell.textContent = text || "None";
-    }
-    row.append(cell);
-  }
-  return row;
+    ["Warning", warning],
+  ]);
 }
 
 // "2026-03" as "March 2026".
@@ -200,38 +191,23 @@ async function newLink(customer) {
 }
 
 function customerRow(customer) {
-  const row = document.createElement("tr");
-  const values = [
-    ["Name", customer.name],
-    ["Admin email", customer.email],
-    ["Plan", customer.plan_name],
-    ["Customer since", customer.customer_since],
-    ["Status", STATUSES[customer.status]],
-  ];
-  for (const [label, text] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    if (label === "Name") {
-      const link = document.createElement("a");
-      link.href = `#/customers/${customer.id}`;
-      link.textContent = text;
-      cell.append(link);
-    } else {
-      cell.textContent = text;
-    }
-    row.append(cell);
-  }
-  const actions = document.createElement("td");
-  actions.dataset.label = "Actions";
+  const link = document.createElement("a");
+  link.href = `#/customers/${customer.id}`;
+  link.textContent = customer.name;
   const button = document.createElement("button");
   button.type = "button";
   button.className = "secondary";
   button.textContent = "New invite link";
   button.setAttribute("aria-label", `New invite link for ${customer.name}`);
   button.addEventListener("click", () => newLink(customer));
-  actions.append(button);
-  row.append(actions);
-  return row;
+  return labelledRow([
+    ["Name", link],
+    ["Admin email", customer.email],
+    ["Plan", customer.plan_name],
+    ["Customer since", customer.customer_since],
+    ["Status", STATUSES[customer.status]],
+    ["Actions", button],
+  ]);
 }
 
 // Fills the plan filter and the plan choice in the form, keeping what is chosen.

@@ -52,35 +52,25 @@ function openCancel(entry) {
 }
 
 function usageRow(entry) {
-  const row = document.createElement("tr");
-  const values = [
+  let action = ""; // a cancelled entry has none
+  if (entry.status === "recorded") {
+    action = document.createElement("button");
+    action.type = "button";
+    action.className = "secondary";
+    action.textContent = "Cancel entry";
+    action.setAttribute("aria-label",
+      `Cancel entry: ${entry.amount} ${TYPE_NAMES[entry.type]} for ${entry.customer_name} on ${entry.date}`);
+    action.addEventListener("click", () => openCancel(entry));
+  }
+  return labelledRow([
     ["Date", entry.date],
     ["Customer", entry.customer_name],
     ["Type", TYPE_NAMES[entry.type]],
     ["Amount", entry.amount.toLocaleString("en-US")],
     ["Note", entry.note],
     ["Status", entry.status === "cancelled" ? `Cancelled: ${entry.cancel_reason}` : "Recorded"],
-  ];
-  for (const [label, text] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.textContent = text;
-    row.append(cell);
-  }
-  const actions = document.createElement("td");
-  actions.dataset.label = "Actions";
-  if (entry.status === "recorded") {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "secondary";
-    button.textContent = "Cancel entry";
-    button.setAttribute("aria-label",
-      `Cancel entry: ${entry.amount} ${TYPE_NAMES[entry.type]} for ${entry.customer_name} on ${entry.date}`);
-    button.addEventListener("click", () => openCancel(entry));
-    actions.append(button);
-  }
-  row.append(actions);
-  return row;
+    ["Actions", action],
+  ]);
 }
 
 // Fills the customer filter and the customer choice in the form, keeping what is chosen.

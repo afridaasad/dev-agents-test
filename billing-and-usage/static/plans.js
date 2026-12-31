@@ -51,29 +51,18 @@ function planButton(text, plan, action) {
 }
 
 function planRow(plan) {
-  const row = document.createElement("tr");
-  const values = [
+  const buttons = document.createElement("div");
+  buttons.className = "actions";
+  buttons.append(planButton("Edit", plan, openPlan), planButton("Delete", plan, deletePlan));
+  return labelledRow([
     ["Name", plan.name],
     ["Monthly price", `$${plan.monthly_price}`],
     ["Included AI calls", plan.included_ai_calls.toLocaleString("en-US")],
     ["Included minutes", plan.included_minutes.toLocaleString("en-US")],
     ["Price per extra call", `$${plan.extra_call_price}`],
     ["Price per extra minute", `$${plan.extra_minute_price}`],
-  ];
-  for (const [label, text] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.textContent = text;
-    row.append(cell);
-  }
-  const actions = document.createElement("td");
-  actions.dataset.label = "Actions";
-  const buttons = document.createElement("div");
-  buttons.className = "actions";
-  buttons.append(planButton("Edit", plan, openPlan), planButton("Delete", plan, deletePlan));
-  actions.append(buttons);
-  row.append(actions);
-  return row;
+    ["Actions", buttons],
+  ]);
 }
 
 async function loadPlans() {

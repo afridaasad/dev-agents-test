@@ -205,6 +205,17 @@ def test_page_loads_only_its_own_files_by_relative_address(client):
             assert client.get(f"/{address}").status_code == 200, address
 
 
+@pytest.mark.parametrize("address", ["/docs", "/docs/oauth2-redirect", "/redoc", "/openapi.json"])
+def test_there_are_no_documentation_pages(client, address):
+    assert client.get(address).status_code == 404
+
+
+def test_every_table_row_is_built_by_the_shared_helper():
+    builders = [script.name for script in sorted((FOLDER / "static").glob("*.js"))
+                if 'createElement("tr")' in script.read_text()]
+    assert builders == ["app.js"]
+
+
 def test_styles_and_scripts_use_nothing_from_outside(client):
     style = client.get("/static/style.css").text
     assert "@import" not in style and "://" not in style

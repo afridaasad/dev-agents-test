@@ -24,29 +24,6 @@ function showInvoicesNote(text) {
 }
 
 function invoiceRow(invoice) {
-  const row = document.createElement("tr");
-  const values = [
-    ["Customer", invoice.customer_name],
-    ["Month", invoice.month],
-    ["Invoice date", invoice.invoice_date],
-    ["Plan", invoice.plan_name],
-    ["Total", `$${invoice.total}`],
-    ["Status", STATUS_NAMES[invoice.status]],
-  ];
-  for (const [label, text] of values) {
-    const cell = document.createElement("td");
-    cell.dataset.label = label;
-    cell.textContent = text;
-    row.append(cell);
-  }
-  if (invoice.status === "overdue") {
-    const badge = document.createElement("span");
-    badge.className = "badge limit";
-    badge.textContent = STATUS_NAMES.overdue;
-    row.lastElementChild.replaceChildren(badge);
-  }
-  const actions = document.createElement("td");
-  actions.dataset.label = "Actions";
   const button = document.createElement("button");
   const paid = invoice.status !== "paid"; // what the button changes it to
   button.type = "button";
@@ -56,9 +33,15 @@ function invoiceRow(invoice) {
   button.setAttribute("aria-label",
     `${button.textContent}: invoice for ${invoice.customer_name}, ${invoice.month}`);
   button.addEventListener("click", () => markInvoice(button, invoice.id, paid));
-  actions.append(button);
-  row.append(actions);
-  return row;
+  return labelledRow([
+    ["Customer", invoice.customer_name],
+    ["Month", invoice.month],
+    ["Invoice date", invoice.invoice_date],
+    ["Plan", invoice.plan_name],
+    ["Total", `$${invoice.total}`],
+    ["Status", statusMark(invoice.status)], // from my.js
+    ["Actions", button],
+  ]);
 }
 
 // The export has the same filters as the list.
