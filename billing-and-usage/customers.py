@@ -27,11 +27,15 @@ SELECT = (
     "SELECT c.id, c.name, c.email, p.id, p.name, c.customer_since,"
     " CASE WHEN c.user_id IS NOT NULL THEN 'active'"
     "      WHEN EXISTS (SELECT 1 FROM invites i WHERE i.customer_id = c.id AND i.expires_at > now())"
-    "      THEN 'invited' ELSE 'invite_expired' END"
+    "      THEN 'invited' ELSE 'invite_expired' END,"
+    " nx.plan_id, np.name, nx.starts_month"
     " FROM customers c"
     " JOIN LATERAL (SELECT plan_id FROM customer_plans WHERE customer_id = c.id"
     "               AND starts_month <= %(month)s ORDER BY starts_month DESC LIMIT 1) cp ON true"
     " JOIN plans p ON p.id = cp.plan_id"
+    # A waiting change: there is at most one, because a new change replaces it.
+    " LEFT JOIN customer_plans nx ON nx.customer_id = c.id AND nx.starts_month > %(month)s"
+    " LEFT JOIN plans np ON np.id = nx.plan_id"
     " WHERE c.owner_id = %(owner)s")
 
 
@@ -50,6 +54,24 @@ def read_since(value):
     return since
 
 
+def read_plan_id(plan_id):
+    if plan_id in (None, ""):
+        raise HTTPException(400, "Choose a plan.")
+    if not re.fullmatch(r"[0-9]{1,18}", str(plan_id)):
+        raise HTTPException(404, NO_PLAN)
+    return int(plan_id)
+
+
+def lock_plan(connection, owner_id, plan_id):
+    """The plan's name. Locked so that it cannot be deleted while a customer is being put on it."""
+    row = connection.execute(
+        "SELECT name FROM plans WHERE id = %s AND owner_id = %s AND NOT hidden FOR SHARE",
+        (plan_id, owner_id)).fetchone()
+    if not row:
+        raise HTTPException(404, NO_PLAN)
+    return row[0]
+
+
 def read_customer(body):
     """The name, email, plan id and start date as they will be stored."""
     body = body if isinstance(body, dict) else {}
@@ -60,11 +82,7 @@ def read_customer(body):
         raise HTTPException(400, f"Enter a name of 1 to {NAME_MAX} characters on one line.")
     if not auth.valid_email(email):
         raise HTTPException(400, "Enter an email address such as name@company.com.")
-    if plan_id in (None, ""):
-        raise HTTPException(400, "Choose a plan.")
-    if not re.fullmatch(r"[0-9]{1,18}", str(plan_id)):
-        raise HTTPException(404, NO_PLAN)
-    return name, email, int(plan_id), read_since(body.get("customer_since"))
+    return name, email, read_plan_id(plan_id), read_since(body.get("customer_since"))
 
 
 def read_id(customer_id):
@@ -75,8 +93,11 @@ def read_id(customer_id):
 
 
 def show(row):
-    customer = dict(zip(("id", "name", "email", "plan_id", "plan_name", "customer_since", "status"), row))
+    *values, next_id, next_name, starts_on = row
+    customer = dict(zip(("id", "name", "email", "plan_id", "plan_name", "customer_since", "status"), values))
     customer["customer_since"] = customer["customer_since"].isoformat()
+    if next_id is not None:
+        customer["next_plan"] = {"plan_id": next_id, "plan_name": next_name, "starts_on": starts_on.isoformat()}
     return customer
 
 
@@ -121,10 +142,7 @@ def list_customers(search: str = "", plan: str = "", owner=Depends(auth.current_
 def add_customer(body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
     name, email, plan_id, since = read_customer(body)
     with db.connect() as connection:
-        # Locked so that the plan cannot be deleted while the customer is being added.
-        if not connection.execute("SELECT 1 FROM plans WHERE id = %s AND owner_id = %s FOR SHARE",
-                                  (plan_id, owner["id"])).fetchone():
-            raise HTTPException(404, NO_PLAN)
+        lock_plan(connection, owner["id"], plan_id)
         if connection.execute("SELECT 1 FROM users WHERE email = %s", (email,)).fetchone():
             raise HTTPException(409, EMAIL_TAKEN)
         row = connection.execute(
@@ -146,6 +164,39 @@ def add_customer(body=Depends(auth.json_body), owner=Depends(auth.current_owner)
 def view_customer(customer_id: str, owner=Depends(auth.current_owner)):
     customer_id = read_id(customer_id)
     with db.connect() as connection:
+        return find(connection, owner["id"], customer_id)
+
+
+@router.post("/customers/{customer_id}/plan")
+def change_plan(customer_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
+    """The new plan starts on the 1st of next month and replaces any change already waiting.
+
+    Choosing the current plan while a change is waiting drops that change.
+    """
+    customer_id = read_id(customer_id)
+    plan_id = body.get("plan_id") if isinstance(body, dict) else None
+    starts_on = billing.next_month(billing.today())
+    with db.connect() as connection:
+        # Locked so that two changes to one customer happen one after the other.
+        connection.execute("SELECT 1 FROM customers WHERE id = %s AND owner_id = %s FOR NO KEY UPDATE",
+                           (customer_id, owner["id"]))
+        customer = find(connection, owner["id"], customer_id)
+        plan_id = read_plan_id(plan_id)
+        plan_name = lock_plan(connection, owner["id"], plan_id)
+        waiting = customer.get("next_plan")
+        if plan_id == (waiting or customer)["plan_id"]:
+            when = f"due to move to it on {waiting['starts_on']}" if waiting else "on it"
+            raise HTTPException(409, f"This customer is already {when}. Choose a different plan.")
+        connection.execute("DELETE FROM customer_plans WHERE customer_id = %s AND starts_month >= %s",
+                           (customer_id, starts_on))
+        if plan_id == customer["plan_id"]:
+            what = f"Customer {customer['name']} stays on plan {plan_name}, the waiting change was removed"
+        else:
+            connection.execute(
+                "INSERT INTO customer_plans (customer_id, plan_id, starts_month) VALUES (%s, %s, %s)",
+                (customer_id, plan_id, starts_on))
+            what = f"Customer {customer['name']} moves to plan {plan_name} on {starts_on.isoformat()}"
+        history.record(connection, owner["id"], owner, "changed", what)
         return find(connection, owner["id"], customer_id)
 
 

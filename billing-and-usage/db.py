@@ -38,6 +38,8 @@ TABLES = (
         extra_call_price_cents bigint NOT NULL CHECK (extra_call_price_cents >= 0),
         extra_minute_price_cents bigint NOT NULL CHECK (extra_minute_price_cents >= 0))""",
     "CREATE INDEX IF NOT EXISTS plans_by_owner ON plans (owner_id)",
+    # A deleted plan that a customer was on in the past is hidden: those months still need its prices.
+    "ALTER TABLE plans ADD COLUMN IF NOT EXISTS hidden boolean NOT NULL DEFAULT false",
     """CREATE TABLE IF NOT EXISTS customers (
         id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
         owner_id bigint NOT NULL REFERENCES users (id),

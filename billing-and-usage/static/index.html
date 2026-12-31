@@ -180,6 +180,14 @@
             <p id="customer-facts"></p>
             <button id="customer-invite" type="button">New invite link</button>
           </div>
+          <p id="next-plan" class="card" role="status" hidden></p>
+          <form id="change-plan-form" class="filters" method="post">
+            <label for="change-plan">New plan</label>
+            <select id="change-plan" name="plan_id" required></select>
+            <button type="submit">Change plan</button>
+          </form>
+          <p class="hint">A new plan starts on the 1st of next month.</p>
+          <p id="change-plan-error" class="error" role="alert"></p>
           <h2 id="summary-title">Current month</h2>
           <table id="summary-table" class="records" aria-labelledby="summary-title">
             <thead>

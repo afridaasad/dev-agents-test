@@ -1,6 +1,6 @@
 """Money is US dollars, held as whole cents so that it stays exact."""
 import re
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
 
 AMOUNT = re.compile(r"([0-9]{1,9})(?:\.([0-9]{1,2}))?")
 
@@ -8,6 +8,11 @@ AMOUNT = re.compile(r"([0-9]{1,9})(?:\.([0-9]{1,2}))?")
 def today():
     """Days and months follow UTC."""
     return datetime.now(timezone.utc).date()
+
+
+def next_month(day):
+    """The 1st of the month after the given day."""
+    return date(day.year + day.month // 12, day.month % 12 + 1, 1)
 
 
 def to_cents(value):

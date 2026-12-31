@@ -34,7 +34,9 @@ All are on the app's front address. The part after `#` picks the page.
   Minutes and columns **Type**, **Used**, **Included**, **Remaining**, **Over included**, **Extra cost** and
   **Warning** (**Near limit** from 80% of the included amount, **Limit reached** from 100%, or as soon as
   anything is used when nothing is included), then the month's total extra cost. Zero and no warning show
-  as "0" and "None".
+  as "0" and "None". Between the two, **New plan** and a **Change plan** button move the customer to another
+  plan from the 1st of next month (UTC); this month is not affected. The waiting change is shown above them
+  ("Waiting change: ..."). Choosing another plan replaces it, and choosing the current plan removes it.
 - **Set password** (the invite link, `#/invite/...`): field **New password** (8 to 200 characters), button
   **Set password**, link **Go to sign in**. It sets the customer admin's password and signs them in. A link
   works once, for 7 days. Using a later link changes the password and signs out the admin's other sessions.
@@ -42,13 +44,14 @@ All are on the app's front address. The part after `#` picks the page.
   **Included AI calls**, **Included minutes**, **Price per extra call**, **Price per extra minute** and
   **Actions** (cards on a narrow screen), a **Search** box (matches the name, any letter case) and an
   **Add plan** button. **Add plan** and a row's **Edit** open a form with those six fields and the buttons
-  **Save plan** and **Cancel**. A row's **Delete** asks you to confirm. Name: 1 to 100 characters. Prices:
+  **Save plan** and **Cancel**. A row's **Delete** asks you to confirm. A plan that a customer is on, or is
+  due to move to, cannot be deleted; one used only in the past disappears from the lists. Name: 1 to 100 characters. Prices:
   US dollars from 0, at most 2 decimals. Included amounts: whole numbers from 0 to 999999999. Two plans may
   have the same name.
 - **History** (`#/history`, owners only): who did what and when (times in UTC), newest first. A table with
   columns **When**, **Who**, **Action** and **What** (cards on a narrow screen), a **Search** box (matches who,
   action or what, any letter case) and an **Action** filter: All actions, Added, Changed, Cancelled, Deleted.
-  Adding, changing and deleting a plan, adding a customer, making a new invite link, setting a password
+  Adding, changing and deleting a plan, adding a customer, changing a customer's plan, making a new invite link, setting a password
   from a link, and recording and cancelling usage are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
@@ -72,9 +75,12 @@ The sign-in is kept in the cookie `billing_session`.
   - `POST api/plans` with every field except `id`: 201 plan. 400 for a missing or bad value.
   - `POST api/plans/{id}` with every field except `id`: 200 plan. 400 as above, 404 if it is not your plan.
   - `POST api/plans/{id}/delete` with `{}`: 200 `{"deleted": true}`, 404 if it is not your plan, 409 if a
-    customer is on it.
+    customer is on it or due to move to it.
 - Customers (owner only; 401 and 403 as above). A customer is `{"id", "name", "email", "plan_id",
-  "plan_name", "customer_since", "status"}`; status is `invited`, `invite_expired` or `active`.
+  "plan_name", "customer_since", "status"}`; status is `invited`, `invite_expired` or `active`. While a plan
+  change is waiting it also has `"next_plan": {"plan_id", "plan_name", "starts_on"}`.
+  - `POST api/customers/{id}/plan` with `{"plan_id"}`: 200 customer. 400 without a plan, 404 if the customer or
+    plan is not yours, 409 if the customer is already on that plan or due to move to it.
   - `GET api/customers?search=&plan=` (both optional, `plan` is a plan id): 200 `{"customers": [customer]}`.
   - `POST api/customers` with `{"name", "email", "plan_id", "customer_since"}` (`customer_since` optional,
     `YYYY-MM-DD`): 201 customer plus `"invite_link": "#/invite/<token>"`. 400 for a bad value, 404 if the plan

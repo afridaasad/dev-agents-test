@@ -20,6 +20,9 @@ const customerFacts = document.getElementById("customer-facts");
 const customerNote = document.getElementById("customer-note");
 const customerError = document.getElementById("customer-error");
 const summaryRows = document.getElementById("summary-rows");
+const changePlanForm = document.getElementById("change-plan-form");
+const changePlanError = document.getElementById("change-plan-error");
+const nextPlan = document.getElementById("next-plan");
 let shownCustomer = null; // the one on the customer's page
 let customerRequest = 0;
 
@@ -61,6 +64,10 @@ function clearCustomer() {
   document.getElementById("summary-total").textContent = "";
   customerNote.hidden = true;
   customerError.textContent = "";
+  changePlanForm.elements.plan_id.length = 0;
+  changePlanError.textContent = "";
+  nextPlan.textContent = "";
+  nextPlan.hidden = true;
 }
 
 function summaryRow(type, line) {
@@ -95,15 +102,15 @@ async function loadCustomer(id) {
   const request = customerRequest;
   customerNote.textContent = "Loading…";
   customerNote.hidden = false;
-  const [record, summary] = await Promise.all(
-    [call(`api/customers/${id}`), call(`api/customers/${id}/summary`)]);
+  const [record, summary, planAnswer] = await Promise.all(
+    [call(`api/customers/${id}`), call(`api/customers/${id}/summary`), call("api/plans")]);
   if (request !== customerRequest) return;
-  if (record.status === 401 || summary.status === 401) {
+  if ([record, summary, planAnswer].some((answer) => answer.status === 401)) {
     showAccount(null);
     return;
   }
   customerNote.hidden = true;
-  const failed = [record, summary].find((answer) => !answer.ok);
+  const failed = [record, summary, planAnswer].find((answer) => !answer.ok);
   if (failed) {
     customerError.textContent = failed.message;
     return;
@@ -119,7 +126,36 @@ async function loadCustomer(id) {
   document.getElementById("summary-title").textContent = `Current month: ${monthName}`;
   summaryRows.replaceChildren(summaryRow("AI calls", calls), summaryRow("Minutes", minutes));
   document.getElementById("summary-total").textContent = `Extra cost so far this month: $${total}`;
+  changePlanForm.elements.plan_id.replaceChildren(new Option("Choose a plan", ""),
+    ...planAnswer.data.plans.map((choice) => new Option(choice.name, choice.id)));
+  const waiting = shownCustomer.next_plan;
+  if (waiting) {
+    nextPlan.textContent = `Waiting change: ${waiting.plan_name} from ${waiting.starts_on}. ` +
+      `To keep ${plan}, choose it below.`;
+    nextPlan.hidden = false;
+  }
   customerDetail.hidden = false;
+}
+
+async function changePlan(event) {
+  event.preventDefault();
+  const customer = shownCustomer;
+  const button = changePlanForm.querySelector("button");
+  changePlanError.textContent = "";
+  button.disabled = true;
+  const answer = await call(`api/customers/${customer.id}/plan`,
+    Object.fromEntries(new FormData(changePlanForm)));
+  button.disabled = false;
+  if (answer.status === 401) {
+    showAccount(null);
+  } else if (shownCustomer !== customer) {
+    // Another page was opened while this was being saved.
+  } else if (answer.ok) {
+    await loadCustomer(customer.id);
+    changePlanForm.elements.plan_id.focus();
+  } else {
+    changePlanError.textContent = answer.message;
+  }
 }
 
 function showLink(title, link) {
@@ -266,6 +302,7 @@ document.getElementById("link-copy").addEventListener("click", copyLink);
 document.getElementById("link-close").addEventListener("click", () => linkDialog.close());
 linkDialog.addEventListener("close", () => { inviteLink.value = ""; });
 customerForm.addEventListener("submit", saveCustomer);
+changePlanForm.addEventListener("submit", changePlan);
 customerFilters.addEventListener("input", () => {
   clearTimeout(customersTimer);
   customersTimer = setTimeout(loadCustomers, 250);

@@ -65,7 +65,7 @@ def list_plans(search: str = "", owner=Depends(auth.current_owner)):
         rows = connection.execute(
             "SELECT id, name, monthly_price_cents, included_ai_calls, included_minutes,"
             " extra_call_price_cents, extra_minute_price_cents FROM plans"
-            " WHERE owner_id = %(owner)s"
+            " WHERE owner_id = %(owner)s AND NOT hidden"
             " AND (%(search)s = '' OR strpos(lower(name), lower(%(search)s)) > 0)"
             " ORDER BY lower(name), id",
             {"owner": owner["id"], "search": search}).fetchall()
@@ -91,7 +91,7 @@ def edit_plan(plan_id: str, body=Depends(auth.json_body), owner=Depends(auth.cur
     values = read_plan(body)
     with db.connect() as connection:
         old = connection.execute(
-            "SELECT name FROM plans WHERE id = %s AND owner_id = %s FOR UPDATE",
+            "SELECT name FROM plans WHERE id = %s AND owner_id = %s AND NOT hidden FOR UPDATE",
             (plan_id, owner["id"])).fetchone()
         if not old:
             raise HTTPException(404, NOT_FOUND)
@@ -110,12 +110,21 @@ def delete_plan(plan_id: str, owner=Depends(auth.current_owner)):
     plan_id = read_id(plan_id)
     with db.connect() as connection:
         row = connection.execute(
-            "SELECT name FROM plans WHERE id = %s AND owner_id = %s FOR UPDATE",
+            "SELECT name FROM plans WHERE id = %s AND owner_id = %s AND NOT hidden FOR UPDATE",
             (plan_id, owner["id"])).fetchone()
         if not row:
             raise HTTPException(404, NOT_FOUND)
+        # In use: a customer's latest plan that has started, or one they are due to move to.
+        if connection.execute(
+                "SELECT 1 FROM customer_plans cp WHERE plan_id = %(plan)s AND (starts_month > %(month)s"
+                " OR starts_month = (SELECT max(starts_month) FROM customer_plans"
+                "     WHERE customer_id = cp.customer_id AND starts_month <= %(month)s)) LIMIT 1",
+                {"plan": plan_id, "month": billing.today().replace(day=1)}).fetchone():
+            raise HTTPException(409, "This plan has customers on it or moving to it, so it cannot be deleted.")
         if connection.execute("SELECT 1 FROM customer_plans WHERE plan_id = %s LIMIT 1", (plan_id,)).fetchone():
-            raise HTTPException(409, "This plan has customers on it, so it cannot be deleted.")
-        connection.execute("DELETE FROM plans WHERE id = %s AND owner_id = %s", (plan_id, owner["id"]))
+            connection.execute("UPDATE plans SET hidden = true WHERE id = %s AND owner_id = %s",
+                               (plan_id, owner["id"]))
+        else:
+            connection.execute("DELETE FROM plans WHERE id = %s AND owner_id = %s", (plan_id, owner["id"]))
         history.record(connection, owner["id"], owner, "deleted", f"Plan {row[0]}")
     return {"deleted": True}
