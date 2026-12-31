@@ -28,6 +28,13 @@ All are on the app's front address. The part after `#` picks the page.
   **Customer since** (empty means today; not in the future) and the buttons **Save customer** and **Cancel**.
   Saving opens **Invite link** with the full address, **Copy link** and **Close**; the link is shown only then.
   A row's **New invite link** asks you to confirm, then shows a new link; the old one stops working.
+- **One customer** (`#/customers/{id}`, owners only; choose a name in the Customers table): titled with the
+  customer's name, with **Status**, plan, admin email, customer since, a **New invite link** button and a
+  **Back to customers** link. Below, **Current month** (UTC) has a table with a row each for AI calls and
+  Minutes and columns **Type**, **Used**, **Included**, **Remaining**, **Over included**, **Extra cost** and
+  **Warning** (**Near limit** from 80% of the included amount, **Limit reached** from 100%, or as soon as
+  anything is used when nothing is included), then the month's total extra cost. Zero and no warning show
+  as "0" and "None".
 - **Set password** (the invite link, `#/invite/...`): field **New password** (8 to 200 characters), button
   **Set password**, link **Go to sign in**. It sets the customer admin's password and signs them in. A link
   works once, for 7 days. Using a later link changes the password and signs out the admin's other sessions.
@@ -73,6 +80,10 @@ The sign-in is kept in the cookie `billing_session`.
     `YYYY-MM-DD`): 201 customer plus `"invite_link": "#/invite/<token>"`. 400 for a bad value, 404 if the plan
     is not yours, 409 if the email is in use.
   - `GET api/customers/{id}`: 200 customer, 404 if it is not yours.
+  - `GET api/customers/{id}/summary`: 200 `{"month": "YYYY-MM", "plan_name", "calls": line, "minutes": line,
+    "extra_cost"}`, where a line is `{"used", "included", "remaining", "extra", "extra_cost", "warning"}`;
+    `extra_cost` is text such as `"2.18"`, `warning` is `""`, `"Near limit"` or `"Limit reached"`. 404 if the
+    customer is not yours.
   - `POST api/customers/{id}/invite` with `{}`: 200 `{"invite_link"}`, 404 if it is not yours.
 - Usage (owner only; 401 and 403 as above). An entry is `{"id", "customer_id", "customer_name", "date",
   "type", "amount", "note", "status", "cancel_reason"}`; type is `calls` or `minutes`, status is `recorded`

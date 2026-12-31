@@ -12,6 +12,7 @@ import auth
 import billing
 import db
 import history
+import usage
 
 router = APIRouter(prefix="/api")
 
@@ -148,7 +149,30 @@ def view_customer(customer_id: str, owner=Depends(auth.current_owner)):
         return find(connection, owner["id"], customer_id)
 
 
-@router.post("/customers/{customer_id}/invite", dependencies=[Depends(auth.json_body)])
+def month_summary(connection, customer):
+    """What the customer has used of their plan in the current month, and what the extra costs so far."""
+    month = billing.today().replace(day=1)
+    included_calls, included_minutes, call_price, minute_price = connection.execute(
+        "SELECT included_ai_calls, included_minutes, extra_call_price_cents, extra_minute_price_cents"
+        " FROM plans WHERE id = %s", (customer["plan_id"],)).fetchone()
+    used = usage.totals(connection, customer["id"], month)
+    lines = {"calls": billing.month_line(used["calls"], included_calls, call_price),
+             "minutes": billing.month_line(used["minutes"], included_minutes, minute_price)}
+    total = sum(line["extra_cost_cents"] for line in lines.values())
+    for line in lines.values():
+        line["extra_cost"] = billing.from_cents(line.pop("extra_cost_cents"))
+    return {"month": f"{month:%Y-%m}", "plan_name": customer["plan_name"], **lines,
+            "extra_cost": billing.from_cents(total)}
+
+
+@router.get("/customers/{customer_id}/summary")
+def view_summary(customer_id: str, owner=Depends(auth.current_owner)):
+    customer_id = read_id(customer_id)
+    with db.connect() as connection:
+        return month_summary(connection, find(connection, owner["id"], customer_id))
+
+
+@router.post("/customers/{customer_id}/invite",dependencies=[Depends(auth.json_body)])
 def new_invite(customer_id: str, owner=Depends(auth.current_owner)):
     customer_id = read_id(customer_id)
     with db.connect() as connection:

@@ -1,4 +1,4 @@
-// The Customers page. app.js decides when it is shown.
+// The Customers page and one customer's page. app.js decides when each is shown.
 const customerFilters = document.getElementById("customer-filters");
 const customerPlanFilter = document.getElementById("customer-plan-filter");
 const customersTable = document.getElementById("customers-table");
@@ -14,6 +14,14 @@ const linkNote = document.getElementById("link-note");
 const STATUSES = { active: "Active", invited: "Invited", invite_expired: "Invite expired" };
 let customersRequest = 0; // only the answer to the latest request is shown
 let customersTimer;
+const customerHeading = document.getElementById("customer-heading");
+const customerDetail = document.getElementById("customer-detail");
+const customerFacts = document.getElementById("customer-facts");
+const customerNote = document.getElementById("customer-note");
+const customerError = document.getElementById("customer-error");
+const summaryRows = document.getElementById("summary-rows");
+let shownCustomer = null; // the one on the customer's page
+let customerRequest = 0;
 
 function showCustomersNote(text) {
   customersNote.textContent = text;
@@ -39,6 +47,79 @@ function clearCustomers() {
   customersTable.hidden = true;
   customersError.textContent = "";
   showCustomersNote("");
+  clearCustomer();
+}
+
+function clearCustomer() {
+  customerRequest += 1;
+  shownCustomer = null;
+  customerHeading.textContent = "Customer";
+  customerDetail.hidden = true;
+  customerFacts.textContent = "";
+  summaryRows.replaceChildren();
+  document.getElementById("summary-title").textContent = "Current month";
+  document.getElementById("summary-total").textContent = "";
+  customerNote.hidden = true;
+  customerError.textContent = "";
+}
+
+function summaryRow(type, line) {
+  const row = document.createElement("tr");
+  const values = [
+    ["Type", type],
+    ["Used", line.used.toLocaleString("en-US")],
+    ["Included", line.included.toLocaleString("en-US")],
+    ["Remaining", line.remaining.toLocaleString("en-US")],
+    ["Over included", line.extra.toLocaleString("en-US")],
+    ["Extra cost", `$${line.extra_cost}`],
+    ["Warning", line.warning],
+  ];
+  for (const [label, text] of values) {
+    const cell = document.createElement("td");
+    cell.dataset.label = label;
+    if (label === "Warning" && text) {
+      const badge = document.createElement("strong");
+      badge.className = text === "Limit reached" ? "badge limit" : "badge near";
+      badge.textContent = text;
+      cell.append(badge);
+    } else {
+      cell.textContent = text || "None";
+    }
+    row.append(cell);
+  }
+  return row;
+}
+
+async function loadCustomer(id) {
+  clearCustomer();
+  const request = customerRequest;
+  customerNote.textContent = "Loading…";
+  customerNote.hidden = false;
+  const [record, summary] = await Promise.all(
+    [call(`api/customers/${id}`), call(`api/customers/${id}/summary`)]);
+  if (request !== customerRequest) return;
+  if (record.status === 401 || summary.status === 401) {
+    showAccount(null);
+    return;
+  }
+  customerNote.hidden = true;
+  const failed = [record, summary].find((answer) => !answer.ok);
+  if (failed) {
+    customerError.textContent = failed.message;
+    return;
+  }
+  shownCustomer = record.data;
+  const { name, email, status, customer_since: since } = shownCustomer;
+  const { month, plan_name: plan, calls, minutes, extra_cost: total } = summary.data;
+  customerHeading.textContent = name;
+  customerFacts.textContent =
+    `Status: ${STATUSES[status]} · Plan: ${plan} · Admin email: ${email} · Customer since ${since}`;
+  const monthName = new Date(`${month}-01T00:00:00Z`)
+    .toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+  document.getElementById("summary-title").textContent = `Current month: ${monthName}`;
+  summaryRows.replaceChildren(summaryRow("AI calls", calls), summaryRow("Minutes", minutes));
+  document.getElementById("summary-total").textContent = `Extra cost so far this month: $${total}`;
+  customerDetail.hidden = false;
 }
 
 function showLink(title, link) {
@@ -64,15 +145,17 @@ async function copyLink() {
 async function newLink(customer) {
   const question = `Make a new invite link for "${customer.name}"? Any earlier link stops working.`;
   if (!window.confirm(question)) return;
-  customersError.textContent = "";
+  const onList = location.hash === "#/customers";
+  const error = onList ? customersError : customerError;
+  error.textContent = "";
   const answer = await call(`api/customers/${customer.id}/invite`, {});
   if (answer.status === 401) {
     showAccount(null);
   } else if (answer.ok) {
-    await loadCustomers();
+    await (onList ? loadCustomers() : loadCustomer(customer.id));
     showLink(`Invite link for ${customer.name}`, answer.data.invite_link);
   } else {
-    customersError.textContent = answer.message;
+    error.textContent = answer.message;
   }
 }
 
@@ -88,7 +171,14 @@ function customerRow(customer) {
   for (const [label, text] of values) {
     const cell = document.createElement("td");
     cell.dataset.label = label;
-    cell.textContent = text;
+    if (label === "Name") {
+      const link = document.createElement("a");
+      link.href = `#/customers/${customer.id}`;
+      link.textContent = text;
+      cell.append(link);
+    } else {
+      cell.textContent = text;
+    }
     row.append(cell);
   }
   const actions = document.createElement("td");
@@ -170,6 +260,7 @@ async function saveCustomer(event) {
 }
 
 customerAdd.addEventListener("click", openCustomer);
+document.getElementById("customer-invite").addEventListener("click", () => newLink(shownCustomer));
 document.getElementById("customer-cancel").addEventListener("click", () => customerDialog.close());
 document.getElementById("link-copy").addEventListener("click", copyLink);
 document.getElementById("link-close").addEventListener("click", () => linkDialog.close());

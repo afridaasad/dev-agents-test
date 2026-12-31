@@ -29,7 +29,9 @@ async function call(address, body) {
 function markCurrentPage() {
   const current = location.hash || "#/";
   for (const link of document.querySelectorAll("nav a")) {
-    if (link.getAttribute("href") === current) {
+    const href = link.getAttribute("href");
+    // A record's page, such as #/customers/5, belongs to its list.
+    if (current === href || current.startsWith(`${href}/`)) {
       link.setAttribute("aria-current", "page");
     } else {
       link.removeAttribute("aria-current");
@@ -42,7 +44,10 @@ function showPage() {
   const onPlans = isOwner && location.hash === "#/plans";
   const onCustomers = isOwner && location.hash === "#/customers";
   const onUsage = isOwner && location.hash === "#/usage";
-  document.getElementById("home-page").hidden = onHistory || onPlans || onCustomers || onUsage;
+  const customerId = isOwner ? (location.hash.match(/^#\/customers\/([0-9]+)$/) || [])[1] : undefined;
+  document.getElementById("home-page").hidden =
+    onHistory || onPlans || onCustomers || onUsage || Boolean(customerId);
+  document.getElementById("customer-page").hidden = !customerId;
   document.getElementById("usage-page").hidden = !onUsage;
   if (!onUsage) closeUsageDialogs();
   if (onUsage) loadUsage();
@@ -50,7 +55,8 @@ function showPage() {
   document.getElementById("plans-page").hidden = !onPlans;
   document.getElementById("customers-page").hidden = !onCustomers;
   if (!onPlans) document.getElementById("plan-dialog").close();
-  if (!onCustomers) closeCustomerDialogs();
+  closeCustomerDialogs();
+  if (customerId) loadCustomer(customerId);
   if (onHistory) loadHistory();
   if (onPlans) loadPlans();
   if (onCustomers) loadCustomers();

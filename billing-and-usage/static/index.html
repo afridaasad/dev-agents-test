@@ -168,19 +168,45 @@
             </div>
           </form>
         </dialog>
-
-        <dialog id="link-dialog" aria-labelledby="link-title">
-          <h2 id="link-title">Invite link</h2>
-          <label for="invite-link">Link</label>
-          <input id="invite-link" readonly>
-          <p>Send this link to the customer's admin. It works once, for 7 days, and is shown only now.</p>
-          <p id="link-note" role="status"></p>
-          <div class="actions">
-            <button id="link-copy" type="button">Copy link</button>
-            <button id="link-close" class="secondary" type="button">Close</button>
-          </div>
-        </dialog>
       </section>
+
+      <section id="customer-page" hidden>
+        <p><a id="customer-back" href="#/customers">Back to customers</a></p>
+        <h1 id="customer-heading">Customer</h1>
+        <p id="customer-error" class="error" role="alert"></p>
+        <p id="customer-note" class="card" role="status" hidden></p>
+        <div id="customer-detail" hidden>
+          <div class="record-top">
+            <p id="customer-facts"></p>
+            <button id="customer-invite" type="button">New invite link</button>
+          </div>
+          <h2 id="summary-title">Current month</h2>
+          <table id="summary-table" class="records" aria-labelledby="summary-title">
+            <thead>
+              <tr>
+                <th scope="col">Type</th><th scope="col">Used</th><th scope="col">Included</th>
+                <th scope="col">Remaining</th><th scope="col">Over included</th>
+                <th scope="col">Extra cost</th><th scope="col">Warning</th>
+              </tr>
+            </thead>
+            <tbody id="summary-rows"></tbody>
+          </table>
+          <p id="summary-total"></p>
+        </div>
+      </section>
+
+      <!-- Outside both customer pages, because each of them opens it. -->
+      <dialog id="link-dialog" aria-labelledby="link-title">
+        <h2 id="link-title">Invite link</h2>
+        <label for="invite-link">Link</label>
+        <input id="invite-link" readonly>
+        <p>Send this link to the customer's admin. It works once, for 7 days, and is shown only now.</p>
+        <p id="link-note" role="status"></p>
+        <div class="actions">
+          <button id="link-copy" type="button">Copy link</button>
+          <button id="link-close" class="secondary" type="button">Close</button>
+        </div>
+      </dialog>
 
       <section id="usage-page" hidden>
         <h1>Usage</h1>

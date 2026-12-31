@@ -21,3 +21,19 @@ def to_cents(value):
 
 def from_cents(cents):
     return f"{cents // 100}.{cents % 100:02d}"
+
+
+def warning(used, included):
+    """'Near limit' from 80% and 'Limit reached' from 100%. With nothing included, any use reaches it."""
+    if not used:
+        return ""
+    if used >= included:
+        return "Limit reached"
+    return "Near limit" if used * 100 >= included * 80 else ""
+
+
+def month_line(used, included, price_cents):
+    """One month of calls or of minutes against what the plan includes."""
+    extra = max(used - included, 0)
+    return {"used": used, "included": included, "remaining": max(included - used, 0), "extra": extra,
+            "extra_cost_cents": extra * price_cents, "warning": warning(used, included)}
