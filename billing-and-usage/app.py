@@ -9,6 +9,7 @@ from fastapi.staticfiles import StaticFiles
 import auth
 import db
 import history
+import plans
 
 FOLDER = Path(__file__).resolve().parent
 COMMIT_FILE = FOLDER / "COMMIT"
@@ -24,6 +25,7 @@ app = FastAPI(title="Billing and Usage", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(history.router)
+app.include_router(plans.router)
 
 
 @app.get("/health")

@@ -28,6 +28,16 @@ TABLES = (
         what text NOT NULL,
         at timestamptz NOT NULL DEFAULT clock_timestamp())""",
     "CREATE INDEX IF NOT EXISTS history_by_owner ON history (owner_id, id)",
+    """CREATE TABLE IF NOT EXISTS plans (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        owner_id bigint NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        monthly_price_cents bigint NOT NULL CHECK (monthly_price_cents >= 0),
+        included_ai_calls bigint NOT NULL CHECK (included_ai_calls >= 0),
+        included_minutes bigint NOT NULL CHECK (included_minutes >= 0),
+        extra_call_price_cents bigint NOT NULL CHECK (extra_call_price_cents >= 0),
+        extra_minute_price_cents bigint NOT NULL CHECK (extra_minute_price_cents >= 0))""",
+    "CREATE INDEX IF NOT EXISTS plans_by_owner ON plans (owner_id)",
 )
 
 

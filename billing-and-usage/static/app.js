@@ -36,9 +36,13 @@ function markCurrentPage() {
 
 function showPage() {
   const onHistory = isOwner && location.hash === "#/history";
-  document.getElementById("home-page").hidden = onHistory;
+  const onPlans = isOwner && location.hash === "#/plans";
+  document.getElementById("home-page").hidden = onHistory || onPlans;
   document.getElementById("history-page").hidden = !onHistory;
+  document.getElementById("plans-page").hidden = !onPlans;
+  if (!onPlans) document.getElementById("plan-dialog").close();
   if (onHistory) loadHistory();
+  if (onPlans) loadPlans();
 }
 
 function showRightForm() {
@@ -58,7 +62,9 @@ function showAccount(account) {
   if (account && location.hash === "#/signup") location.hash = "#/";
   isOwner = Boolean(account) && account.role === "owner";
   document.getElementById("history-link").hidden = !isOwner;
+  document.getElementById("plans-link").hidden = !isOwner;
   clearHistory();
+  clearPlans();
   showRightForm();
   markCurrentPage();
   showPage();
@@ -106,5 +112,5 @@ window.addEventListener("hashchange", () => {
   markCurrentPage();
   showPage();
 });
-// history.js loads after this file, so wait for it before showing anything.
+// The page scripts load after this file, so wait for them before showing anything.
 window.addEventListener("DOMContentLoaded", start);

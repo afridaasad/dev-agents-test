@@ -53,6 +53,7 @@
       </div>
       <nav aria-label="Main">
         <a href="#/">Home</a>
+        <a id="plans-link" href="#/plans" hidden>Plans</a>
         <a id="history-link" href="#/history" hidden>History</a>
       </nav>
       <div class="account">
@@ -65,6 +66,52 @@
       <section id="home-page">
         <h1>Welcome to Billing and Usage</h1>
         <p class="card">See what each customer has used and what they owe.</p>
+      </section>
+
+      <section id="plans-page" hidden>
+        <h1>Plans</h1>
+        <form id="plan-filters" class="filters" role="search">
+          <label for="plan-search">Search</label>
+          <input id="plan-search" name="search" type="search" maxlength="100" placeholder="Plan name">
+          <button id="plan-add" type="button">Add plan</button>
+        </form>
+        <p id="plans-error" class="error" role="alert"></p>
+        <p id="plans-note" class="card" role="status" hidden></p>
+        <table id="plans-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th><th scope="col">Monthly price</th>
+              <th scope="col">Included AI calls</th><th scope="col">Included minutes</th>
+              <th scope="col">Price per extra call</th><th scope="col">Price per extra minute</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="plan-rows"></tbody>
+        </table>
+
+        <dialog id="plan-dialog" aria-labelledby="plan-title">
+          <form id="plan-form" method="post">
+            <h2 id="plan-title">Add plan</h2>
+            <label for="plan-name">Name</label>
+            <input id="plan-name" name="name" maxlength="100" autocomplete="off" required>
+            <label for="plan-monthly-price">Monthly price</label>
+            <input id="plan-monthly-price" name="monthly_price" inputmode="decimal" autocomplete="off" required>
+            <label for="plan-calls">Included AI calls</label>
+            <input id="plan-calls" name="included_ai_calls" inputmode="numeric" autocomplete="off" required>
+            <label for="plan-minutes">Included minutes</label>
+            <input id="plan-minutes" name="included_minutes" inputmode="numeric" autocomplete="off" required>
+            <label for="plan-call-price">Price per extra call</label>
+            <input id="plan-call-price" name="extra_call_price" inputmode="decimal" autocomplete="off" required>
+            <label for="plan-minute-price">Price per extra minute</label>
+            <input id="plan-minute-price" name="extra_minute_price" inputmode="decimal" autocomplete="off" required>
+            <p>Prices are in US dollars.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save plan</button>
+              <button id="plan-cancel" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
       </section>
 
       <section id="history-page" hidden>
@@ -94,5 +141,6 @@
   </div>
   <script src="static/app.js"></script>
   <script src="static/history.js"></script>
+  <script src="static/plans.js"></script>
 </body>
 </html>
