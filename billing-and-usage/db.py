@@ -79,6 +79,8 @@ TABLES = (
         plan_name text NOT NULL,
         total_cents numeric NOT NULL,
         UNIQUE (customer_id, month))""",
+    # Whether it has been paid is the one thing about an invoice that can change.
+    "ALTER TABLE invoices ADD COLUMN IF NOT EXISTS paid boolean NOT NULL DEFAULT false",
     """CREATE TABLE IF NOT EXISTS invoice_lines (
         invoice_id bigint NOT NULL REFERENCES invoices (id),
         position integer NOT NULL,

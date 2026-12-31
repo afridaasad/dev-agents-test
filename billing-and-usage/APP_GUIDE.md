@@ -18,6 +18,13 @@ All are on the app's front address. The part after `#` picks the page.
   makes one invoice for each customer of that month who has none yet (plan price plus extra usage) and lists
   their names and totals. Invoices never change, and usage in an invoiced month cannot be recorded or cancelled
   for that customer.
+  Below is a table of all invoices, newest month first and then by customer name, with columns **Customer**,
+  **Month**, **Invoice date**, **Plan**, **Total**, **Status** (Paid, Unpaid, Overdue) and **Actions** (cards on a
+  narrow screen). A row's **Mark paid** or **Mark unpaid** button changes it at once. An unpaid invoice is Overdue
+  from the 31st day after its invoice date (UTC). Above the table: a **Search** box (customer or plan name, any
+  letter case), an **Invoice month** filter, a **Status** filter (All statuses, Paid, Unpaid (with overdue),
+  Overdue) and an **Export CSV** link, which downloads `invoices.csv` with the same filters. A name starting with
+  `=`, `+`, `-` or `@` has a `'` in front of it in the file, so a spreadsheet does not run it as a formula.
 - **Usage** (`#/usage`, owners only): a table, newest date first, with columns **Date**, **Customer**, **Type**
   (AI calls, Minutes), **Amount**, **Note**, **Status** (Recorded, or Cancelled with the reason) and **Actions**
   (cards on a narrow screen). Above it: a **Search** box (customer name, note or reason, any letter case),
@@ -58,7 +65,7 @@ All are on the app's front address. The part after `#` picks the page.
   columns **When**, **Who**, **Action** and **What** (cards on a narrow screen), a **Search** box (matches who,
   action or what, any letter case) and an **Action** filter: All actions, Added, Changed, Cancelled, Deleted.
   Adding, changing and deleting a plan, adding a customer, changing a customer's plan, making a new invite link, setting a password
-  from a link, recording and cancelling usage, and making invoices are recorded. Before any of these it says "Nothing has happened yet".
+  from a link, recording and cancelling usage, making invoices and marking them paid or unpaid are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
 
@@ -112,6 +119,14 @@ The sign-in is kept in the cookie `billing_session`.
   An invoice is `{"id", "customer_id", "customer_name", "month", "invoice_date", "plan_name", "lines", "total"}`
   and a line is `{"description", "quantity", "unit_price", "amount"}`. 400 for a bad or unfinished month or a
   bad invoice date, 409 if there is no customer to invoice or the month is already invoiced.
+- Invoice list (owner only; 401 and 403 as above). A listed invoice is `{"id", "customer_id", "customer_name",
+  "month", "invoice_date", "plan_name", "total", "status"}`; status is `paid`, `unpaid` or `overdue`.
+  - `GET api/invoices?search=&month=&status=` (all optional, `month` is `YYYY-MM`, `status=unpaid` includes
+    overdue ones): 200 `{"invoices": [invoice]}`.
+  - `GET api/invoices/export.csv` with the same filters: 200 CSV file (UTF-8) with the headings `Customer`,
+    `Month`, `Invoice date`, `Plan`, `Total (USD)`, `Status`.
+  - `POST api/invoices/{id}/paid` with `{"paid": true}` or `{"paid": false}`: 200 invoice. 400 for any other
+    value, 404 if it is not your invoice.
 - `POST api/invite` (no login) with `{"token", "password"}`: 200 `{"email", "role": "customer_admin"}` and
   signs in. 400 for a bad password length, 404 if the link is used, replaced, expired or unknown, 409 if the
   email has since got an account of its own.

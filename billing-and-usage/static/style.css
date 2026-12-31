@@ -129,6 +129,16 @@ select {
 
 button.secondary { background: var(--panel); border: 1px solid var(--muted); }
 
+.button-link {
+  padding: .55rem 1rem;
+  background: var(--panel);
+  border: 1px solid var(--muted);
+  border-radius: 6px;
+  color: var(--brand);
+  font-weight: 700;
+  text-decoration: none;
+}
+
 dialog {
   width: min(28rem, calc(100% - 2rem));
   padding: 1.25rem;
@@ -161,6 +171,7 @@ h2 { font-size: 1.15rem; }
   #plans-table td::before, #customers-table td::before { flex-basis: 8rem; }
   #usage-table td::before { flex-basis: 5rem; }
   #summary-table td::before { flex-basis: 8rem; }
+  #invoices-table td::before { flex-basis: 7rem; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }

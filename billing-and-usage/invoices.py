@@ -1,8 +1,12 @@
-"""Invoices: closing a finished month makes one for each customer. A made invoice is never changed."""
+"""Invoices: closing a finished month makes one for each customer. A made invoice is never changed,
+apart from being marked paid or unpaid. Another owner's invoice answers as not found.
+"""
+import csv
+import io
 import re
-from datetime import date
+from datetime import date, timedelta
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends, HTTPException, Response
 
 import auth
 import billing
@@ -11,6 +15,18 @@ import history
 import usage
 
 router = APIRouter(prefix="/api/invoices")
+
+OVERDUE_AFTER_DAYS = 30  # unpaid for longer than this, counted from the invoice date
+NOT_FOUND = "That invoice was not found."
+CSV_COLUMNS = ("Customer", "Month", "Invoice date", "Plan", "Total (USD)", "Status")
+# A spreadsheet runs a cell that starts with one of these as a formula.
+FORMULA_STARTS = ("=", "+", "-", "@", "\t", "\r")
+# The order matches the names in summary().
+SELECT = (
+    "SELECT * FROM (SELECT i.id, i.customer_id, i.customer_name, i.month, i.invoice_date, i.plan_name,"
+    " i.total_cents, CASE WHEN i.paid THEN 'paid' WHEN i.invoice_date < %(overdue_before)s THEN 'overdue'"
+    " ELSE 'unpaid' END AS status"
+    " FROM invoices i JOIN customers c ON c.id = i.customer_id WHERE c.owner_id = %(owner)s) found")
 
 
 def read_month(value):
@@ -109,6 +125,95 @@ def show(invoice, month, invoice_date):
                   for description, quantity, unit_price, amount in invoice["lines"]],
         "total": billing.from_cents(invoice["total"]),
     }
+
+
+def summary(row):
+    """One invoice as the list shows it."""
+    invoice = dict(zip(("id", "customer_id", "customer_name", "month", "invoice_date", "plan_name",
+                        "total", "status"), row))
+    invoice["month"] = f"{invoice['month']:%Y-%m}"
+    invoice["invoice_date"] = invoice["invoice_date"].isoformat()
+    invoice["total"] = billing.from_cents(int(invoice["total"]))
+    return invoice
+
+
+def query_values(owner_id, **more):
+    """What SELECT needs, with anything further the caller adds to it."""
+    overdue_before = billing.today() - timedelta(days=OVERDUE_AFTER_DAYS)
+    return {"owner": owner_id, "overdue_before": overdue_before, **more}
+
+
+def matching(owner_id, search, month, status):
+    """The owner's invoices that fit the filters, newest month first. "unpaid" includes overdue ones."""
+    search, month, status = (text.replace("\x00", "").strip() for text in (search, month, status))
+    with db.connect() as connection:
+        rows = connection.execute(
+            SELECT +
+            " WHERE (%(month)s = '' OR to_char(month, 'YYYY-MM') = %(month)s)"
+            " AND (%(status)s = '' OR status = %(status)s"
+            "      OR (%(status)s = 'unpaid' AND status = 'overdue'))"
+            " AND (%(search)s = ''"
+            "      OR strpos(lower(customer_name), lower(%(search)s)) > 0"
+            "      OR strpos(lower(plan_name), lower(%(search)s)) > 0)"
+            " ORDER BY month DESC, lower(customer_name), id",
+            query_values(owner_id, search=search, month=month, status=status)).fetchall()
+    return [summary(row) for row in rows]
+
+
+def find(connection, owner_id, invoice_id):
+    row = connection.execute(SELECT + " WHERE id = %(id)s",
+                             query_values(owner_id, id=invoice_id)).fetchone()
+    if not row:
+        raise HTTPException(404, NOT_FOUND)
+    return summary(row)
+
+
+def as_text(value):
+    """A cell that a spreadsheet shows as written."""
+    return "'" + value if value.startswith(FORMULA_STARTS) else value
+
+
+@router.get("")
+def list_invoices(search: str = "", month: str = "", status: str = "", owner=Depends(auth.current_owner)):
+    return {"invoices": matching(owner["id"], search, month, status)}
+
+
+@router.get("/export.csv")
+def export_invoices(search: str = "", month: str = "", status: str = "",
+                    owner=Depends(auth.current_owner)):
+    text = io.StringIO(newline="")
+    writer = csv.writer(text)
+    writer.writerow(CSV_COLUMNS)
+    for each in matching(owner["id"], search, month, status):
+        writer.writerow([as_text(value) for value in (
+            each["customer_name"], each["month"], each["invoice_date"], each["plan_name"], each["total"],
+            each["status"].capitalize())])
+    # The mark at the start makes Excel read accented letters correctly.
+    return Response(text.getvalue().encode("utf-8-sig"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="invoices.csv"'})
+
+
+@router.post("/{invoice_id}/paid")
+def mark_paid(invoice_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
+    if not re.fullmatch(r"[0-9]{1,18}", invoice_id):
+        raise HTTPException(404, NOT_FOUND)
+    paid = body.get("paid") if isinstance(body, dict) else None
+    if not isinstance(paid, bool):
+        raise HTTPException(400, "Choose whether the invoice is paid or unpaid.")
+    with db.connect() as connection:
+        # Locked so that two requests cannot both record the same change.
+        connection.execute(
+            "SELECT 1 FROM invoices i JOIN customers c ON c.id = i.customer_id"
+            " WHERE i.id = %s AND c.owner_id = %s FOR NO KEY UPDATE OF i",
+            (int(invoice_id), owner["id"]))
+        invoice = find(connection, owner["id"], int(invoice_id))
+        if (invoice["status"] == "paid") != paid:
+            connection.execute("UPDATE invoices SET paid = %s WHERE id = %s", (paid, invoice["id"]))
+            history.record(connection, owner["id"], owner, "changed",
+                           f"Invoice for {invoice['customer_name']}, {invoice['month']}: "
+                           f"marked {'paid' if paid else 'unpaid'}")
+            invoice = find(connection, owner["id"], invoice["id"])
+    return invoice
 
 
 @router.post("/close", status_code=201)

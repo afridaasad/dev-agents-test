@@ -306,6 +306,33 @@
         <p class="hint">Closing a finished month makes one invoice for each customer: plan price plus extra usage. An invoice cannot be changed afterwards.</p>
         <p id="close-error" class="error" role="alert"></p>
         <p id="close-note" class="card" role="status" hidden></p>
+        <form id="invoice-filters" class="filters" role="search">
+          <label for="invoice-search">Search</label>
+          <input id="invoice-search" name="search" type="search" maxlength="100" placeholder="Customer or plan">
+          <label for="invoice-month">Invoice month</label>
+          <input id="invoice-month" name="month" type="month" placeholder="YYYY-MM">
+          <label for="invoice-status">Status</label>
+          <select id="invoice-status" name="status">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid (with overdue)</option>
+            <option value="overdue">Overdue</option>
+          </select>
+          <!-- invoices.js gives it its address: the file needs a sign-in, and follows the filters. -->
+          <a id="invoice-export" class="button-link">Export CSV</a>
+        </form>
+        <p id="invoices-error" class="error" role="alert"></p>
+        <p id="invoices-note" class="card" role="status" hidden></p>
+        <table id="invoices-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Customer</th><th scope="col">Month</th><th scope="col">Invoice date</th>
+              <th scope="col">Plan</th><th scope="col">Total</th><th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="invoice-rows"></tbody>
+        </table>
       </section>
 
       <section id="history-page" hidden>
