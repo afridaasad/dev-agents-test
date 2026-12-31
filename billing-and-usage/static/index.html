@@ -65,6 +65,7 @@
         <a href="#/">Home</a>
         <a id="plans-link" href="#/plans" hidden>Plans</a>
         <a id="customers-link" href="#/customers" hidden>Customers</a>
+        <a id="usage-link" href="#/usage" hidden>Usage</a>
         <a id="history-link" href="#/history" hidden>History</a>
       </nav>
       <div class="account">
@@ -181,6 +182,83 @@
         </dialog>
       </section>
 
+      <section id="usage-page" hidden>
+        <h1>Usage</h1>
+        <form id="usage-filters" class="filters" role="search">
+          <label for="usage-search">Search</label>
+          <input id="usage-search" name="search" type="search" maxlength="200" placeholder="Customer, note or reason">
+          <label for="usage-customer-filter">Customer</label>
+          <select id="usage-customer-filter" name="customer">
+            <option value="">All customers</option>
+          </select>
+          <label for="usage-type-filter">Type</label>
+          <select id="usage-type-filter" name="type">
+            <option value="">All types</option>
+            <option value="calls">AI calls</option>
+            <option value="minutes">Minutes</option>
+          </select>
+          <label for="usage-status-filter">Status</label>
+          <select id="usage-status-filter" name="status">
+            <option value="">All statuses</option>
+            <option value="recorded">Recorded</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button id="usage-add" type="button">Record usage</button>
+        </form>
+        <p id="usage-error" class="error" role="alert"></p>
+        <p id="usage-note" class="card" role="status" hidden></p>
+        <table id="usage-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Date</th><th scope="col">Customer</th><th scope="col">Type</th>
+              <th scope="col">Amount</th><th scope="col">Note</th><th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usage-rows"></tbody>
+        </table>
+
+        <dialog id="usage-dialog" aria-labelledby="usage-title">
+          <form id="usage-form" method="post">
+            <h2 id="usage-title">Record usage</h2>
+            <label for="usage-customer">Customer</label>
+            <select id="usage-customer" name="customer_id" required></select>
+            <label for="usage-date">Date</label>
+            <input id="usage-date" name="date" type="date" required>
+            <label for="usage-type">Type</label>
+            <select id="usage-type" name="type" required>
+              <option value="">Choose calls or minutes</option>
+              <option value="calls">AI calls</option>
+              <option value="minutes">Minutes</option>
+            </select>
+            <label for="usage-amount">Amount</label>
+            <input id="usage-amount" name="amount" inputmode="numeric" autocomplete="off" required>
+            <label for="usage-note-text">Note</label>
+            <input id="usage-note-text" name="note" maxlength="200" autocomplete="off">
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save usage</button>
+              <button id="usage-close" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+          <form id="cancel-form" method="post">
+            <h2 id="cancel-title">Cancel entry</h2>
+            <p id="cancel-what"></p>
+            <label for="cancel-reason">Reason</label>
+            <input id="cancel-reason" name="reason" maxlength="200" autocomplete="off" required>
+            <p>The entry is kept, but no longer counted. This cannot be undone.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Cancel entry</button>
+              <button id="cancel-keep" class="secondary" type="button">Keep entry</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
       <section id="history-page" hidden>
         <h1>History</h1>
         <form id="history-filters" class="filters" role="search">
@@ -210,5 +288,6 @@
   <script src="static/history.js"></script>
   <script src="static/plans.js"></script>
   <script src="static/customers.js"></script>
+  <script src="static/usage.js"></script>
 </body>
 </html>

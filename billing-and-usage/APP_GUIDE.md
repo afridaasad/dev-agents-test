@@ -10,8 +10,17 @@ All are on the app's front address. The part after `#` picks the page.
 - **Create account** (`#/signup`): fields **Email** and **Password** (8 to 200 characters), button
   **Create account**, link **Go to sign in**. Creating an account signs you in.
 - **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
-  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers** and **History**
-  links.
+  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers**, **Usage** and
+  **History** links.
+- **Usage** (`#/usage`, owners only): a table, newest date first, with columns **Date**, **Customer**, **Type**
+  (AI calls, Minutes), **Amount**, **Note**, **Status** (Recorded, or Cancelled with the reason) and **Actions**
+  (cards on a narrow screen). Above it: a **Search** box (customer name, note or reason, any letter case),
+  **Customer**, **Type** and **Status** filters and a **Record usage** button. The form has **Customer**,
+  **Date** (starts as today in UTC; not in the future, and not before the month of the customer's **Customer
+  since** date), **Type**, **Amount** (whole number from 1 to 999999999), **Note** (optional, up to 200
+  characters) and the buttons **Save usage** and **Cancel**. A recorded row's **Cancel entry** button opens a
+  form with **Reason** (1 to 200 characters) and the buttons **Cancel entry** and **Keep entry**. A cancelled
+  entry stays in the list, is no longer counted and cannot be restored.
 - **Customers** (`#/customers`, owners only): a table by name with columns **Name**, **Admin email**, **Plan**,
   **Customer since**, **Status** (Invited, Invite expired, Active) and **Actions** (cards on a narrow screen),
   a **Search** box (name or email, any letter case), a **Plan** filter and an **Add customer** button. The form
@@ -32,8 +41,8 @@ All are on the app's front address. The part after `#` picks the page.
 - **History** (`#/history`, owners only): who did what and when (times in UTC), newest first. A table with
   columns **When**, **Who**, **Action** and **What** (cards on a narrow screen), a **Search** box (matches who,
   action or what, any letter case) and an **Action** filter: All actions, Added, Changed, Cancelled, Deleted.
-  Adding, changing and deleting a plan, adding a customer, making a new invite link and setting a password
-  from a link are recorded. Before any of these it says "Nothing has happened yet".
+  Adding, changing and deleting a plan, adding a customer, making a new invite link, setting a password
+  from a link, and recording and cancelling usage are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
 
@@ -65,6 +74,16 @@ The sign-in is kept in the cookie `billing_session`.
     is not yours, 409 if the email is in use.
   - `GET api/customers/{id}`: 200 customer, 404 if it is not yours.
   - `POST api/customers/{id}/invite` with `{}`: 200 `{"invite_link"}`, 404 if it is not yours.
+- Usage (owner only; 401 and 403 as above). An entry is `{"id", "customer_id", "customer_name", "date",
+  "type", "amount", "note", "status", "cancel_reason"}`; type is `calls` or `minutes`, status is `recorded`
+  or `cancelled`.
+  - `GET api/usage?search=&customer=&type=&status=` (all optional, `customer` is a customer id): 200
+    `{"usage": [entry]}`, newest date first.
+  - `POST api/usage` with `{"customer_id", "date", "type", "amount", "note"}` (`note` optional): 201 entry.
+    400 for a bad value, a future date or a date before the customer's first month, 404 if the customer is
+    not yours.
+  - `POST api/usage/{id}/cancel` with `{"reason"}`: 200 entry. 400 without a reason, 404 if the entry is not
+    yours, 409 if it is already cancelled.
 - `POST api/invite` (no login) with `{"token", "password"}`: 200 `{"email", "role": "customer_admin"}` and
   signs in. 400 for a bad password length, 404 if the link is used, replaced, expired or unknown, 409 if the
   email has since got an account of its own.
@@ -75,3 +94,6 @@ account yet. Each owner is separate. Add plans with **Add plan** or `POST api/pl
 `{"name": "Starter", "monthly_price": "49.00", "included_ai_calls": 1000, "included_minutes": 500,
 "extra_call_price": "0.05", "extra_minute_price": "0.29"}`. Then add a customer with **Add customer** or
 `POST api/customers`, and open its invite link (or `POST api/invite` with the token) to get a customer admin.
+Record usage with **Record usage** or `POST api/usage`, for example `{"customer_id": 1, "date": "2026-03-20",
+"type": "calls", "amount": 100, "note": "March import"}`. To use a past date, give the customer an earlier
+**Customer since** date.

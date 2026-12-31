@@ -11,6 +11,7 @@ import customers
 import db
 import history
 import plans
+import usage
 
 FOLDER = Path(__file__).resolve().parent
 COMMIT_FILE = FOLDER / "COMMIT"
@@ -28,6 +29,7 @@ app.include_router(auth.router)
 app.include_router(history.router)
 app.include_router(plans.router)
 app.include_router(customers.router)
+app.include_router(usage.router)
 
 
 @app.get("/health")

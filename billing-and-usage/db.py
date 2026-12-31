@@ -56,6 +56,16 @@ TABLES = (
         customer_id bigint PRIMARY KEY REFERENCES customers (id),
         token_hash text NOT NULL UNIQUE,
         expires_at timestamptz NOT NULL)""",
+    """CREATE TABLE IF NOT EXISTS usage_entries (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        customer_id bigint NOT NULL REFERENCES customers (id),
+        used_on date NOT NULL,
+        kind text NOT NULL CHECK (kind IN ('calls', 'minutes')),
+        amount bigint NOT NULL CHECK (amount > 0),
+        note text NOT NULL,
+        cancelled_at timestamptz,
+        cancel_reason text NOT NULL DEFAULT '')""",
+    "CREATE INDEX IF NOT EXISTS usage_by_customer ON usage_entries (customer_id, used_on)",
 )
 
 

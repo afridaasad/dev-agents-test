@@ -41,7 +41,11 @@ function showPage() {
   const onHistory = isOwner && location.hash === "#/history";
   const onPlans = isOwner && location.hash === "#/plans";
   const onCustomers = isOwner && location.hash === "#/customers";
-  document.getElementById("home-page").hidden = onHistory || onPlans || onCustomers;
+  const onUsage = isOwner && location.hash === "#/usage";
+  document.getElementById("home-page").hidden = onHistory || onPlans || onCustomers || onUsage;
+  document.getElementById("usage-page").hidden = !onUsage;
+  if (!onUsage) closeUsageDialogs();
+  if (onUsage) loadUsage();
   document.getElementById("history-page").hidden = !onHistory;
   document.getElementById("plans-page").hidden = !onPlans;
   document.getElementById("customers-page").hidden = !onCustomers;
@@ -75,9 +79,11 @@ function showAccount(account) {
   document.getElementById("history-link").hidden = !isOwner;
   document.getElementById("plans-link").hidden = !isOwner;
   document.getElementById("customers-link").hidden = !isOwner;
+  document.getElementById("usage-link").hidden = !isOwner;
   clearHistory();
   clearPlans();
   clearCustomers();
+  clearUsage();
   showRightForm();
   markCurrentPage();
   showPage();

@@ -149,6 +149,7 @@ dialog h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
   .records td { display: flex; gap: .75rem; padding: .15rem .8rem; border: 0; }
   .records td::before { content: attr(data-label); flex: 0 0 4rem; color: var(--muted); font-weight: 600; }
   #plans-table td::before, #customers-table td::before { flex-basis: 8rem; }
+  #usage-table td::before { flex-basis: 5rem; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }
