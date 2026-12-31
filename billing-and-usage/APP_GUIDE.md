@@ -48,7 +48,7 @@ All are on the app's front address. The part after `#` picks the page.
   (cards on a narrow screen). Above it: a **Search** box (customer name, note or reason, any letter case),
   **Customer**, **Type** and **Status** filters and a **Record usage** button. The form has **Customer**,
   **Date** (starts as today in UTC; not in the future, and not before the month of the customer's **Customer
-  since** date), **Type**, **Amount** (whole number from 1 to 999999999), **Note** (optional, up to 200
+  since** date), **Type** (starts as AI calls; choose Minutes for minutes), **Amount** (whole number from 1 to 999999999), **Note** (optional, up to 200
   characters) and the buttons **Save usage** and **Cancel**. A recorded row's **Cancel entry** button opens a
   form with **Reason** (1 to 200 characters) and the buttons **Cancel entry** and **Keep entry**. A cancelled
   entry stays in the list, is no longer counted and cannot be restored.

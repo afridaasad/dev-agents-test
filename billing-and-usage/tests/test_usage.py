@@ -301,6 +301,20 @@ def test_a_refused_change_is_not_recorded(owner, acme):
 
 # Screen
 
+def test_type_starts_as_ai_calls_so_keyboard_entry_saves_without_choosing_it(client):
+    """TC66: an empty required Type stopped the browser from sending the form."""
+    tags = Page(client.get("/").text).tags
+    start = next(i for i, (tag, a) in enumerate(tags) if tag == "select" and a.get("id") == "usage-type")
+    options = []
+    for tag, a in tags[start + 1:]:
+        if tag != "option":
+            break
+        options.append(a)
+    # A list with nothing marked as selected starts on its first option.
+    assert [a.get("value") for a in options] == ["calls", "minutes"]
+    assert not any("selected" in a for a in options)
+
+
 def test_page_has_a_searchable_usage_table_and_the_forms(client):
     page = Page(client.get("/").text)
 
