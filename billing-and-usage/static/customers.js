@@ -97,6 +97,12 @@ function summaryRow(type, line) {
   return row;
 }
 
+// "2026-03" as "March 2026".
+function monthName(month) {
+  return new Date(`${month}-01T00:00:00Z`)
+    .toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
+}
+
 async function loadCustomer(id) {
   clearCustomer();
   const request = customerRequest;
@@ -121,9 +127,7 @@ async function loadCustomer(id) {
   customerHeading.textContent = name;
   customerFacts.textContent =
     `Status: ${STATUSES[status]} · Plan: ${plan} · Admin email: ${email} · Customer since ${since}`;
-  const monthName = new Date(`${month}-01T00:00:00Z`)
-    .toLocaleDateString("en-US", { month: "long", year: "numeric", timeZone: "UTC" });
-  document.getElementById("summary-title").textContent = `Current month: ${monthName}`;
+  document.getElementById("summary-title").textContent = `Current month: ${monthName(month)}`;
   summaryRows.replaceChildren(summaryRow("AI calls", calls), summaryRow("Minutes", minutes));
   document.getElementById("summary-total").textContent = `Extra cost so far this month: $${total}`;
   changePlanForm.elements.plan_id.replaceChildren(new Option("Choose a plan", ""),

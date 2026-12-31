@@ -29,6 +29,13 @@ SELECT = (
     " FROM invoices i JOIN customers c ON c.id = i.customer_id WHERE c.owner_id = %(owner)s) found")
 
 
+def read_id(invoice_id):
+    """The address as a number the database can hold."""
+    if not re.fullmatch(r"[0-9]{1,18}", invoice_id):
+        raise HTTPException(404, NOT_FOUND)
+    return int(invoice_id)
+
+
 def read_month(value):
     """The 1st of a finished month."""
     try:
@@ -115,16 +122,28 @@ def save(connection, month, invoice_date, drafts):
         [(each["id"], position, *line) for each in drafts for position, line in enumerate(each["lines"])])
 
 
+def show_line(description, quantity, unit_price, amount):
+    return {"description": description, "quantity": quantity,
+            "unit_price": billing.from_cents(unit_price), "amount": billing.from_cents(amount)}
+
+
 def show(invoice, month, invoice_date):
     return {
         "id": invoice["id"], "customer_id": invoice["customer_id"],
         "customer_name": invoice["customer_name"], "month": f"{month:%Y-%m}",
         "invoice_date": invoice_date.isoformat(), "plan_name": invoice["plan_name"],
-        "lines": [{"description": description, "quantity": quantity,
-                   "unit_price": billing.from_cents(unit_price), "amount": billing.from_cents(amount)}
-                  for description, quantity, unit_price, amount in invoice["lines"]],
+        "lines": [show_line(*line) for line in invoice["lines"]],
         "total": billing.from_cents(invoice["total"]),
     }
+
+
+def lines_of(connection, invoice_id):
+    """A saved invoice's lines. The caller has checked that the invoice may be seen."""
+    rows = connection.execute(
+        "SELECT description, quantity, unit_price_cents, amount_cents FROM invoice_lines"
+        " WHERE invoice_id = %s ORDER BY position", (invoice_id,)).fetchall()
+    return [show_line(description, int(quantity), int(unit_price), int(amount))
+            for description, quantity, unit_price, amount in rows]
 
 
 def summary(row):
@@ -143,26 +162,33 @@ def query_values(owner_id, **more):
     return {"owner": owner_id, "overdue_before": overdue_before, **more}
 
 
-def matching(owner_id, search, month, status):
-    """The owner's invoices that fit the filters, newest month first. "unpaid" includes overdue ones."""
+def matching(owner_id, search, month, status, customer_id=None):
+    """The owner's invoices that fit the filters, newest month first. "unpaid" includes overdue ones.
+
+    With a customer id, only that customer's.
+    """
     search, month, status = (text.replace("\x00", "").strip() for text in (search, month, status))
     with db.connect() as connection:
         rows = connection.execute(
             SELECT +
-            " WHERE (%(month)s = '' OR to_char(month, 'YYYY-MM') = %(month)s)"
+            " WHERE (%(customer)s::bigint IS NULL OR customer_id = %(customer)s)"
+            " AND (%(month)s = '' OR to_char(month, 'YYYY-MM') = %(month)s)"
             " AND (%(status)s = '' OR status = %(status)s"
             "      OR (%(status)s = 'unpaid' AND status = 'overdue'))"
             " AND (%(search)s = ''"
             "      OR strpos(lower(customer_name), lower(%(search)s)) > 0"
             "      OR strpos(lower(plan_name), lower(%(search)s)) > 0)"
             " ORDER BY month DESC, lower(customer_name), id",
-            query_values(owner_id, search=search, month=month, status=status)).fetchall()
+            query_values(owner_id, search=search, month=month, status=status,
+                         customer=customer_id)).fetchall()
     return [summary(row) for row in rows]
 
 
-def find(connection, owner_id, invoice_id):
-    row = connection.execute(SELECT + " WHERE id = %(id)s",
-                             query_values(owner_id, id=invoice_id)).fetchone()
+def find(connection, owner_id, invoice_id, customer_id=None):
+    """One of the owner's invoices. With a customer id, only if it is that customer's."""
+    row = connection.execute(
+        SELECT + " WHERE id = %(id)s AND (%(customer)s::bigint IS NULL OR customer_id = %(customer)s)",
+        query_values(owner_id, id=invoice_id, customer=customer_id)).fetchone()
     if not row:
         raise HTTPException(404, NOT_FOUND)
     return summary(row)
@@ -195,8 +221,7 @@ def export_invoices(search: str = "", month: str = "", status: str = "",
 
 @router.post("/{invoice_id}/paid")
 def mark_paid(invoice_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
-    if not re.fullmatch(r"[0-9]{1,18}", invoice_id):
-        raise HTTPException(404, NOT_FOUND)
+    number = read_id(invoice_id)
     paid = body.get("paid") if isinstance(body, dict) else None
     if not isinstance(paid, bool):
         raise HTTPException(400, "Choose whether the invoice is paid or unpaid.")
@@ -205,8 +230,8 @@ def mark_paid(invoice_id: str, body=Depends(auth.json_body), owner=Depends(auth.
         connection.execute(
             "SELECT 1 FROM invoices i JOIN customers c ON c.id = i.customer_id"
             " WHERE i.id = %s AND c.owner_id = %s FOR NO KEY UPDATE OF i",
-            (int(invoice_id), owner["id"]))
-        invoice = find(connection, owner["id"], int(invoice_id))
+            (number, owner["id"]))
+        invoice = find(connection, owner["id"], number)
         if (invoice["status"] == "paid") != paid:
             connection.execute("UPDATE invoices SET paid = %s WHERE id = %s", (paid, invoice["id"]))
             history.record(connection, owner["id"], owner, "changed",

@@ -161,7 +161,18 @@ h2 { font-size: 1.15rem; }
 .badge.near { background: #fef3c7; color: #78350f; }
 .badge.limit { background: #b91c1c; color: #fff; }
 
-@media (max-width: 700px) {
+#my-heading, #my-invoice-heading, #my-facts, #my-invoice-facts { overflow-wrap: anywhere; }
+
+/* A printed page has no menu, links back or buttons. */
+@media print {
+  body { background: #fff; }
+  .shell { display: block; min-height: 0; }
+  .sidebar, .no-print, button { display: none !important; }
+  main { padding: 0; }
+  .badge.limit { background: none; color: inherit; padding: 0; }
+}
+
+@media screen and (max-width: 700px) {
   /* Each row becomes a card; the column names move beside the values. */
   .records, .records tbody, .records tr, .records td { display: block; }
   .records thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
@@ -171,7 +182,8 @@ h2 { font-size: 1.15rem; }
   #plans-table td::before, #customers-table td::before { flex-basis: 8rem; }
   #usage-table td::before { flex-basis: 5rem; }
   #summary-table td::before { flex-basis: 8rem; }
-  #invoices-table td::before { flex-basis: 7rem; }
+  #invoices-table td::before, #my-invoices-table td::before, #my-invoice-lines td::before { flex-basis: 7rem; }
+  #my-summary-table td::before { flex-basis: 8rem; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }

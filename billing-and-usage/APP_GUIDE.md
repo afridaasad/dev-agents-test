@@ -11,7 +11,16 @@ All are on the app's front address. The part after `#` picks the page.
   **Create account**, link **Go to sign in**. Creating an account signs you in.
 - **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
   and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers**, **Usage**,
-  **Invoices** and **History** links.
+  **Invoices** and **History** links. A customer admin has **Home** and **Invoices** only.
+- **Customer admin, Home** (`#/`): titled with the company's name, with the plan and the **Current month** table
+  (same columns and warnings as on the owner's customer page) and the extra cost so far. Read-only.
+- **Customer admin, Invoices** (`#/my-invoices`): their own invoices, newest month first, with columns **Month**,
+  **Invoice date**, **Plan**, **Total** and **Status**, a **Search** box (plan name) and **Invoice month** and
+  **Status** filters. Choose a month to open the invoice.
+- **Customer admin, one invoice** (`#/my-invoices/{id}`): titled "Invoice for {company}, {month}", with status,
+  invoice date, plan, a table with columns **Description**, **Quantity**, **Unit price** and **Amount**, the
+  total, a **Back to invoices** link and a **Print invoice** button, which opens the browser's print window. The
+  printed page leaves out the menu, link and button.
 - **Invoices** (`#/invoices`, owners only): **Month** (starts as last month, UTC; `YYYY-MM` if your browser has
   no month picker), **Invoice date** (starts as today; empty means today; not in the future and not before the
   month ended) and a **Close month** button, which asks you to confirm. Only finished months can be closed. It
@@ -127,6 +136,12 @@ The sign-in is kept in the cookie `billing_session`.
     `Month`, `Invoice date`, `Plan`, `Total (USD)`, `Status`.
   - `POST api/invoices/{id}/paid` with `{"paid": true}` or `{"paid": false}`: 200 invoice. 400 for any other
     value, 404 if it is not your invoice.
+- Customer admin only, read-only (401 when not signed in, 403 for an owner). They answer for the signed-in
+  admin's own company; all other addresses above that say "owner only" answer 403 to an admin.
+  - `GET api/my/summary`: 200, as `GET api/customers/{id}/summary` plus `"customer_name"`.
+  - `GET api/my/invoices?search=&month=&status=` (all optional): 200 `{"invoices": [...]}`, listed invoices as
+    in the owner's list.
+  - `GET api/my/invoices/{id}`: 200 a listed invoice plus `"lines"`, 404 if it is not your company's.
 - `POST api/invite` (no login) with `{"token", "password"}`: 200 `{"email", "role": "customer_admin"}` and
   signs in. 400 for a bad password length, 404 if the link is used, replaced, expired or unknown, 409 if the
   email has since got an account of its own.

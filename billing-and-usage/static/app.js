@@ -46,8 +46,19 @@ function showPage() {
   const onUsage = isOwner && location.hash === "#/usage";
   const onInvoices = isOwner && location.hash === "#/invoices";
   const customerId = isOwner ? (location.hash.match(/^#\/customers\/([0-9]+)$/) || [])[1] : undefined;
+  // A customer admin has pages of their own. Their home page is their current usage.
+  const isAdmin = signedInAs?.role === "customer_admin";
+  const onMyInvoices = isAdmin && location.hash === "#/my-invoices";
+  const myInvoiceId = isAdmin ? (location.hash.match(/^#\/my-invoices\/([0-9]+)$/) || [])[1] : undefined;
+  const onMyUsage = isAdmin && !onMyInvoices && !myInvoiceId;
+  document.getElementById("my-usage-page").hidden = !onMyUsage;
+  document.getElementById("my-invoices-page").hidden = !onMyInvoices;
+  document.getElementById("my-invoice-page").hidden = !myInvoiceId;
+  if (onMyUsage) loadMyUsage();
+  if (onMyInvoices) loadMyInvoices();
+  if (myInvoiceId) loadMyInvoice(myInvoiceId);
   document.getElementById("home-page").hidden =
-    onHistory || onPlans || onCustomers || onUsage || onInvoices || Boolean(customerId);
+    isAdmin || onHistory || onPlans || onCustomers || onUsage || onInvoices || Boolean(customerId);
   document.getElementById("invoices-page").hidden = !onInvoices;
   if (onInvoices) openInvoices();
   document.getElementById("customer-page").hidden = !customerId;
@@ -90,6 +101,8 @@ function showAccount(account) {
   document.getElementById("customers-link").hidden = !isOwner;
   document.getElementById("usage-link").hidden = !isOwner;
   document.getElementById("invoices-link").hidden = !isOwner;
+  document.getElementById("my-invoices-link").hidden = account?.role !== "customer_admin";
+  clearMine();
   clearInvoices();
   clearHistory();
   clearPlans();

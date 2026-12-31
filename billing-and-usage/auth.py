@@ -101,6 +101,13 @@ def current_owner(user=Depends(current_user)):
     return user
 
 
+def current_admin(user=Depends(current_user)):
+    """For addresses only a customer's admin may use."""
+    if user["role"] != "customer_admin":
+        raise HTTPException(403, "Only a customer's admin can see this.")
+    return user
+
+
 @router.post("/signup", status_code=201)
 def sign_up(request: Request, response: Response, body=Depends(json_body)):
     email, password = read_credentials(body)

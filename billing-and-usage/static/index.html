@@ -68,6 +68,7 @@
         <a id="usage-link" href="#/usage" hidden>Usage</a>
         <a id="invoices-link" href="#/invoices" hidden>Invoices</a>
         <a id="history-link" href="#/history" hidden>History</a>
+        <a id="my-invoices-link" href="#/my-invoices" hidden>Invoices</a>
       </nav>
       <div class="account">
         <span id="account-email"></span>
@@ -79,6 +80,79 @@
       <section id="home-page">
         <h1>Welcome to Billing and Usage</h1>
         <p class="card">See what each customer has used and what they owe.</p>
+      </section>
+
+      <section id="my-usage-page" hidden>
+        <h1 id="my-heading">Your usage</h1>
+        <p id="my-error" class="error" role="alert"></p>
+        <p id="my-note" class="card" role="status" hidden></p>
+        <div id="my-detail" hidden>
+          <p id="my-facts"></p>
+          <h2 id="my-summary-title">Current month</h2>
+          <table id="my-summary-table" class="records" aria-labelledby="my-summary-title">
+            <thead>
+              <tr>
+                <th scope="col">Type</th><th scope="col">Used</th><th scope="col">Included</th>
+                <th scope="col">Remaining</th><th scope="col">Over included</th>
+                <th scope="col">Extra cost</th><th scope="col">Warning</th>
+              </tr>
+            </thead>
+            <tbody id="my-summary-rows"></tbody>
+          </table>
+          <p id="my-summary-total"></p>
+        </div>
+      </section>
+
+      <section id="my-invoices-page" hidden>
+        <h1>Invoices</h1>
+        <form id="my-invoice-filters" class="filters" role="search">
+          <label for="my-invoice-search">Search</label>
+          <input id="my-invoice-search" name="search" type="search" maxlength="100" placeholder="Plan name">
+          <label for="my-invoice-month">Invoice month</label>
+          <input id="my-invoice-month" name="month" type="month" placeholder="YYYY-MM">
+          <label for="my-invoice-status-filter">Status</label>
+          <select id="my-invoice-status-filter" name="status">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid (with overdue)</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </form>
+        <p id="my-invoices-error" class="error" role="alert"></p>
+        <p id="my-invoices-note" class="card" role="status" hidden></p>
+        <table id="my-invoices-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Month</th><th scope="col">Invoice date</th><th scope="col">Plan</th>
+              <th scope="col">Total</th><th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="my-invoice-rows"></tbody>
+        </table>
+      </section>
+
+      <section id="my-invoice-page" hidden>
+        <p class="no-print"><a href="#/my-invoices">Back to invoices</a></p>
+        <h1 id="my-invoice-heading">Invoice</h1>
+        <p id="my-invoice-error" class="error" role="alert"></p>
+        <p id="my-invoice-note" class="card" role="status" hidden></p>
+        <div id="my-invoice-detail" hidden>
+          <div class="record-top">
+            <p id="my-invoice-status"></p>
+            <button id="my-invoice-print" type="button">Print invoice</button>
+          </div>
+          <p id="my-invoice-facts"></p>
+          <table id="my-invoice-lines" class="records" aria-labelledby="my-invoice-heading">
+            <thead>
+              <tr>
+                <th scope="col">Description</th><th scope="col">Quantity</th>
+                <th scope="col">Unit price</th><th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="my-line-rows"></tbody>
+          </table>
+          <p><strong id="my-invoice-total"></strong></p>
+        </div>
       </section>
 
       <section id="plans-page" hidden>
@@ -366,5 +440,6 @@
   <script src="static/customers.js"></script>
   <script src="static/usage.js"></script>
   <script src="static/invoices.js"></script>
+  <script src="static/my.js"></script>
 </body>
 </html>
