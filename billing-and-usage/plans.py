@@ -7,6 +7,7 @@ import auth
 import billing
 import db
 import history
+import inputs
 
 router = APIRouter(prefix="/api/plans")
 
@@ -42,13 +43,6 @@ def read_plan(body):
             raise HTTPException(400, f"{label}: enter a whole number from 0 to 999999999.")
         values[field] = int(text)
     return tuple(values[field] for field in FIELDS)
-
-
-def read_id(plan_id):
-    """The address as a number the database can hold."""
-    if not re.fullmatch(r"[0-9]{1,18}", plan_id):
-        raise HTTPException(404, NOT_FOUND)
-    return int(plan_id)
 
 
 def show(plan_id, values):
@@ -87,7 +81,7 @@ def add_plan(body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
 
 @router.post("/{plan_id}")
 def edit_plan(plan_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
-    plan_id = read_id(plan_id)
+    plan_id = inputs.read_id(plan_id, NOT_FOUND)
     values = read_plan(body)
     with db.connect() as connection:
         old = connection.execute(
@@ -107,7 +101,7 @@ def edit_plan(plan_id: str, body=Depends(auth.json_body), owner=Depends(auth.cur
 
 @router.post("/{plan_id}/delete", dependencies=[Depends(auth.json_body)])
 def delete_plan(plan_id: str, owner=Depends(auth.current_owner)):
-    plan_id = read_id(plan_id)
+    plan_id = inputs.read_id(plan_id, NOT_FOUND)
     with db.connect() as connection:
         row = connection.execute(
             "SELECT name FROM plans WHERE id = %s AND owner_id = %s AND NOT hidden FOR UPDATE",

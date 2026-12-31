@@ -11,6 +11,7 @@ import auth
 import billing
 import db
 import history
+import inputs
 
 router = APIRouter(prefix="/api/usage")
 
@@ -27,12 +28,7 @@ SELECT = (
 
 
 def read_date(value):
-    try:
-        if not (isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)):
-            raise ValueError
-        day = date.fromisoformat(value)
-    except ValueError:
-        raise HTTPException(400, "Date: enter a date such as 2026-01-31.")
+    day = inputs.parse_date(value, "Date")
     if day > billing.today():
         raise HTTPException(400, "The date cannot be in the future.")
     return day
@@ -44,8 +40,7 @@ def read_usage(body):
     customer_id, kind, note = body.get("customer_id"), body.get("type"), body.get("note", "")
     if customer_id in (None, ""):
         raise HTTPException(400, "Choose a customer.")
-    if not re.fullmatch(r"[0-9]{1,18}", str(customer_id)):
-        raise HTTPException(404, NO_CUSTOMER)
+    customer_id = inputs.read_id(customer_id, NO_CUSTOMER)
     day = read_date(body.get("date"))
     if kind not in TYPES:
         raise HTTPException(400, "Choose calls or minutes.")
@@ -55,7 +50,7 @@ def read_usage(body):
     note = note.strip() if isinstance(note, str) else None
     if note is None or len(note) > TEXT_MAX or not note.isprintable():
         raise HTTPException(400, f"Keep the note to {TEXT_MAX} characters on one line.")
-    return int(customer_id), day, kind, int(amount), note
+    return customer_id, day, kind, int(amount), note
 
 
 def read_reason(body):
@@ -162,17 +157,16 @@ def add_usage(body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
 
 @router.post("/{entry_id}/cancel")
 def cancel_usage(entry_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
-    if not re.fullmatch(r"[0-9]{1,18}", entry_id):
-        raise HTTPException(404, NOT_FOUND)
+    number = inputs.read_id(entry_id, NOT_FOUND)
     reason = read_reason(body)
     with db.connect() as connection:
         # The customer first, so that the month cannot be closed while this entry is being cancelled.
         connection.execute(
             "SELECT 1 FROM customers WHERE owner_id = %s"
             " AND id = (SELECT customer_id FROM usage_entries WHERE id = %s) FOR SHARE",
-            (owner["id"], int(entry_id)))
+            (owner["id"], number))
         # Locked so that two requests cannot both cancel it.
-        entry = find(connection, owner["id"], int(entry_id), " FOR UPDATE OF u")
+        entry = find(connection, owner["id"], number, " FOR UPDATE OF u")
         if entry["status"] == "cancelled":
             raise HTTPException(409, "That entry is already cancelled.")
         refuse_if_invoiced(connection, entry["customer_id"], date.fromisoformat(entry["date"]))

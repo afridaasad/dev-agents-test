@@ -2,9 +2,7 @@
 
 Another owner's customer answers as not found. Invite tokens are stored only as hashes.
 """
-import re
 import secrets
-from datetime import date
 
 from fastapi import APIRouter, Depends, HTTPException, Request, Response
 
@@ -12,6 +10,7 @@ import auth
 import billing
 import db
 import history
+import inputs
 import usage
 
 router = APIRouter(prefix="/api")
@@ -44,12 +43,7 @@ def read_since(value):
     today = billing.today()
     if value in (None, ""):
         return today
-    try:
-        if not (isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)):
-            raise ValueError
-        since = date.fromisoformat(value)
-    except ValueError:
-        raise HTTPException(400, "Customer since: enter a date such as 2026-01-31.")
+    since = inputs.parse_date(value, "Customer since")
     if since > today:
         raise HTTPException(400, "Customer since cannot be in the future.")
     return since
@@ -58,9 +52,7 @@ def read_since(value):
 def read_plan_id(plan_id):
     if plan_id in (None, ""):
         raise HTTPException(400, "Choose a plan.")
-    if not re.fullmatch(r"[0-9]{1,18}", str(plan_id)):
-        raise HTTPException(404, NO_PLAN)
-    return int(plan_id)
+    return inputs.read_id(plan_id, NO_PLAN)
 
 
 def lock_plan(connection, owner_id, plan_id):
@@ -84,13 +76,6 @@ def read_customer(body):
     if not auth.valid_email(email):
         raise HTTPException(400, "Enter an email address such as name@company.com.")
     return name, email, read_plan_id(plan_id), read_since(body.get("customer_since"))
-
-
-def read_id(customer_id):
-    """The address as a number the database can hold."""
-    if not re.fullmatch(r"[0-9]{1,18}", customer_id):
-        raise HTTPException(404, NOT_FOUND)
-    return int(customer_id)
 
 
 def show(row):
@@ -163,7 +148,7 @@ def add_customer(body=Depends(auth.json_body), owner=Depends(auth.current_owner)
 
 @router.get("/customers/{customer_id}")
 def view_customer(customer_id: str, owner=Depends(auth.current_owner)):
-    customer_id = read_id(customer_id)
+    customer_id = inputs.read_id(customer_id, NOT_FOUND)
     with db.connect() as connection:
         return find(connection, owner["id"], customer_id)
 
@@ -174,7 +159,7 @@ def change_plan(customer_id: str, body=Depends(auth.json_body), owner=Depends(au
 
     Choosing the current plan while a change is waiting drops that change.
     """
-    customer_id = read_id(customer_id)
+    customer_id = inputs.read_id(customer_id, NOT_FOUND)
     plan_id = body.get("plan_id") if isinstance(body, dict) else None
     starts_on = billing.next_month(billing.today())
     with db.connect() as connection:
@@ -219,14 +204,14 @@ def month_summary(connection, customer):
 
 @router.get("/customers/{customer_id}/summary")
 def view_summary(customer_id: str, owner=Depends(auth.current_owner)):
-    customer_id = read_id(customer_id)
+    customer_id = inputs.read_id(customer_id, NOT_FOUND)
     with db.connect() as connection:
         return month_summary(connection, find(connection, owner["id"], customer_id))
 
 
 @router.post("/customers/{customer_id}/invite",dependencies=[Depends(auth.json_body)])
 def new_invite(customer_id: str, owner=Depends(auth.current_owner)):
-    customer_id = read_id(customer_id)
+    customer_id = inputs.read_id(customer_id, NOT_FOUND)
     with db.connect() as connection:
         customer = find(connection, owner["id"], customer_id)
         link = make_link(connection, customer_id)

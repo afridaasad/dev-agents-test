@@ -13,6 +13,7 @@ import billing
 import customers
 import db
 import history
+import inputs
 import usage
 
 router = APIRouter(prefix="/api/invoices")
@@ -28,13 +29,6 @@ SELECT = (
     " i.total_cents, CASE WHEN i.paid THEN 'paid' WHEN i.invoice_date < %(overdue_before)s THEN 'overdue'"
     " ELSE 'unpaid' END AS status"
     " FROM invoices i JOIN customers c ON c.id = i.customer_id WHERE c.owner_id = %(owner)s) found")
-
-
-def read_id(invoice_id):
-    """The address as a number the database can hold."""
-    if not re.fullmatch(r"[0-9]{1,18}", invoice_id):
-        raise HTTPException(404, NOT_FOUND)
-    return int(invoice_id)
 
 
 def read_month(value):
@@ -55,12 +49,7 @@ def read_invoice_date(value, month):
     today = billing.today()
     if value in (None, ""):
         return today
-    try:
-        if not (isinstance(value, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", value)):
-            raise ValueError
-        day = date.fromisoformat(value)
-    except ValueError:
-        raise HTTPException(400, "Invoice date: enter a date such as 2026-01-31.")
+    day = inputs.parse_date(value, "Invoice date")
     if day > today:
         raise HTTPException(400, "The invoice date cannot be in the future.")
     if day < billing.next_month(month):
@@ -226,7 +215,7 @@ def export_invoices(search: str = "", month: str = "", status: str = "",
 
 @router.post("/{invoice_id}/paid")
 def mark_paid(invoice_id: str, body=Depends(auth.json_body), owner=Depends(auth.current_owner)):
-    number = read_id(invoice_id)
+    number = inputs.read_id(invoice_id, NOT_FOUND)
     paid = body.get("paid") if isinstance(body, dict) else None
     if not isinstance(paid, bool):
         raise HTTPException(400, "Choose whether the invoice is paid or unpaid.")

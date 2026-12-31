@@ -7,6 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException
 import auth
 import customers
 import db
+import inputs
 import invoices
 
 router = APIRouter(prefix="/api/my")
@@ -39,7 +40,7 @@ def my_invoices(search: str = "", month: str = "", status: str = "", user=Depend
 
 @router.get("/invoices/{invoice_id}")
 def my_invoice(invoice_id: str, user=Depends(auth.current_admin)):
-    number = invoices.read_id(invoice_id)
+    number = inputs.read_id(invoice_id, invoices.NOT_FOUND)
     with db.connect() as connection:
         customer_id, owner_id, _ = own_customer(connection, user)
         invoice = invoices.find(connection, owner_id, number, customer_id)
