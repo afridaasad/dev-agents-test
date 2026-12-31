@@ -1,0 +1,602 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vendor Onboarding</title>
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="static/app.css">
+  <script type="module" src="static/js/main.js"></script>
+</head>
+<body>
+  <a class="skip" id="skip" href="#main">Skip to content</a>
+  <div class="layout">
+    <aside id="sidebar" class="sidebar" hidden>
+      <div class="sidebar-top">
+        <span class="brand">Vendor Onboarding</span>
+        <button type="button" id="menu-button" class="button quiet menu-button" aria-expanded="false" aria-controls="menu">Menu</button>
+      </div>
+      <div id="menu" class="menu">
+        <nav aria-label="Main">
+          <a href="#/dashboard" data-nav="dashboard">Dashboard</a>
+          <a href="#/vendors" data-nav="vendors" hidden>Vendors</a>
+          <a href="#/review" data-nav="review" hidden>Review queue</a>
+          <a href="#/team" data-nav="team" hidden>Team</a>
+          <a href="#/portal" data-nav="portal" hidden>Your company</a>
+        </nav>
+        <div class="account">
+          <p id="account-name" class="account-name"></p>
+          <p id="account-detail"></p>
+          <button type="button" id="signout-button" class="button quiet">Sign out</button>
+        </div>
+      </div>
+    </aside>
+
+    <main id="main" class="content" tabindex="-1">
+      <div id="loading" class="loading" role="status">Loading…</div>
+      <noscript><p class="error">This app needs JavaScript. Turn it on in your browser and reload the page.</p></noscript>
+      <div id="page-error" class="error" role="alert" hidden>
+        <p id="page-error-text"></p>
+        <button type="button" id="retry-button" class="button" hidden>Try again</button>
+      </div>
+      <p id="notice" class="notice" role="status"></p>
+
+      <section id="view-signin" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Sign in</h1>
+        <form id="signin-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="signin-email">Email</label>
+            <input id="signin-email" name="email" type="email" autocomplete="username" aria-describedby="signin-email-error">
+            <p id="signin-email-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signin-password">Password</label>
+            <input id="signin-password" name="password" type="password" autocomplete="current-password" aria-describedby="signin-password-error">
+            <p id="signin-password-error" class="field-error"></p>
+          </div>
+          <fieldset id="signin-companies" class="field" hidden>
+            <legend>Company</legend>
+          </fieldset>
+          <button type="submit" class="button">Sign in</button>
+        </form>
+        <p>New here? <a href="#/signup">Create a company account</a></p>
+      </section>
+
+      <section id="view-signup" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Create a company account</h1>
+        <form id="signup-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="signup-company">Company name</label>
+            <input id="signup-company" name="company_name" type="text" autocomplete="organization" aria-describedby="signup-company-error">
+            <p id="signup-company-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-name">Your name</label>
+            <input id="signup-name" name="name" type="text" autocomplete="name" aria-describedby="signup-name-error">
+            <p id="signup-name-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-email">Email</label>
+            <input id="signup-email" name="email" type="email" autocomplete="username" aria-describedby="signup-email-error">
+            <p id="signup-email-error" class="field-error"></p>
+          </div>
+          <div class="field">
+            <label for="signup-password">Password</label>
+            <input id="signup-password" name="password" type="password" autocomplete="new-password" aria-describedby="signup-password-hint signup-password-error">
+            <p id="signup-password-hint" class="hint">At least 8 characters.</p>
+            <p id="signup-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Create account</button>
+        </form>
+        <p>Already have an account? <a href="#/signin">Sign in</a></p>
+      </section>
+
+      <section id="view-dashboard" class="page" hidden>
+        <h1 tabindex="-1">Dashboard</h1>
+        <div id="dashboard-loading" class="loading" role="status" hidden>Loading the numbers…</div>
+        <div id="dashboard-error" class="error" role="alert" hidden>
+          <p id="dashboard-error-text"></p>
+          <button type="button" id="dashboard-retry" class="button">Try again</button>
+        </div>
+        <div id="dashboard-empty" class="card empty" hidden>
+          <p><strong>There are no vendors yet.</strong></p>
+          <p id="dashboard-empty-next"></p>
+          <p><a id="dashboard-empty-link" href="#/vendors">Go to Vendors</a></p>
+        </div>
+
+        <div id="dashboard-counts" hidden>
+          <div class="card">
+            <h2>Needs attention</h2>
+            <ul class="counts">
+              <li><a data-count="waiting_for_review" href="#/review"><span class="number"></span> <span>Documents waiting for review</span></a></li>
+              <li><a data-count="expiring_soon" href="#/vendors?expiring=soon"><span class="number"></span> <span>Vendors with insurance expiring in 30 days</span></a></li>
+            </ul>
+          </div>
+          <div class="card">
+            <h2>Vendors by status</h2>
+            <ul class="counts">
+              <li><a data-count="Invited" href="#/vendors?status=Invited"><span class="number"></span> <span class="label status-invited">Invited</span></a></li>
+              <li><a data-count="In progress" href="#/vendors?status=In+progress"><span class="number"></span> <span class="label status-in-progress">In progress</span></a></li>
+              <li><a data-count="Waiting for review" href="#/vendors?status=Waiting+for+review"><span class="number"></span> <span class="label status-waiting-for-review">Waiting for review</span></a></li>
+              <li><a data-count="Changes needed" href="#/vendors?status=Changes+needed"><span class="number"></span> <span class="label status-changes-needed">Changes needed</span></a></li>
+              <li><a data-count="Approved" href="#/vendors?status=Approved"><span class="number"></span> <span class="label status-approved">Approved</span></a></li>
+              <li><a data-count="Expired" href="#/vendors?status=Expired"><span class="number"></span> <span class="label status-expired">Expired</span></a></li>
+            </ul>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-vendors" class="page" hidden>
+        <h1 tabindex="-1">Vendors</h1>
+        <p><button type="button" id="vendor-add-jump" class="button secondary" hidden>Add a vendor</button></p>
+        <p id="vendor-added" class="card" hidden><a id="vendor-added-link" href="#/vendors"></a></p>
+
+        <div class="card">
+          <h2 id="vendor-list-title" tabindex="-1">All vendors</h2>
+          <form id="vendor-filters" class="filters" role="search" novalidate>
+            <div class="field">
+              <label for="filter-search">Search by name</label>
+              <input id="filter-search" name="search" type="search" maxlength="200" autocomplete="off">
+            </div>
+            <div class="field">
+              <label for="filter-status">Status</label>
+              <select id="filter-status" name="status">
+                <option value="">All statuses</option>
+                <option value="Invited">Invited</option>
+                <option value="In progress">In progress</option>
+                <option value="Waiting for review">Waiting for review</option>
+                <option value="Changes needed">Changes needed</option>
+                <option value="Approved">Approved</option>
+                <option value="Expired">Expired</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-trade">Trade</label>
+              <select id="filter-trade" name="trade">
+                <option value="">All trades</option>
+                <option value="Carpentry">Carpentry</option>
+                <option value="Concrete">Concrete</option>
+                <option value="Drywall">Drywall</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Excavation">Excavation</option>
+                <option value="Flooring">Flooring</option>
+                <option value="HVAC">HVAC</option>
+                <option value="Landscaping">Landscaping</option>
+                <option value="Masonry">Masonry</option>
+                <option value="Painting">Painting</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Roofing">Roofing</option>
+                <option value="Steel">Steel</option>
+                <option value="Other">Other</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-expiring">Insurance expiry</label>
+              <select id="filter-expiring" name="expiring">
+                <option value="">Any date</option>
+                <option value="soon">Expiring in 30 days</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-sort">Sort by</label>
+              <select id="filter-sort" name="sort">
+                <option value="company_name">Company name</option>
+                <option value="contact_name">Contact name</option>
+                <option value="trade">Main trade</option>
+                <option value="status">Status</option>
+                <option value="expires_on">Insurance expiry date</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="filter-order">Order</label>
+              <select id="filter-order" name="order">
+                <option value="asc">Ascending (A to Z, earliest first)</option>
+                <option value="desc">Descending (Z to A, latest first)</option>
+              </select>
+            </div>
+            <div class="actions">
+              <button type="submit" class="button">Show vendors</button>
+              <button type="button" id="filter-clear" class="button secondary">Clear</button>
+              <button type="button" id="vendor-export" class="button secondary">Export to CSV</button>
+            </div>
+            <p class="error form-error" role="alert" hidden></p>
+          </form>
+          <div id="vendor-export-error" class="error" role="alert" hidden></div>
+
+          <div id="vendor-list-loading" class="loading" role="status" hidden>Loading the vendors…</div>
+          <div id="vendor-list-error" class="error" role="alert" hidden>
+            <p id="vendor-list-error-text"></p>
+            <button type="button" id="vendor-list-retry" class="button">Try again</button>
+          </div>
+          <p id="vendor-list-empty" class="empty" hidden></p>
+          <p id="vendor-count" class="hint" role="status"></p>
+          <ul id="vendor-list" class="rows" aria-label="Vendors"></ul>
+          <nav id="vendor-pages" class="actions" aria-label="Pages of vendors" hidden>
+            <button type="button" id="vendor-previous" class="button secondary">Previous</button>
+            <span id="vendor-page-info"></span>
+            <button type="button" id="vendor-next" class="button secondary">Next</button>
+          </nav>
+        </div>
+
+        <div id="vendor-add" class="card">
+          <h2>Add a vendor</h2>
+          <form id="vendor-form" novalidate>
+            <p class="error form-error" role="alert" hidden></p>
+            <div class="field">
+              <label for="vendor-company">Company name</label>
+              <input id="vendor-company" name="company_name" type="text" autocomplete="off" aria-describedby="vendor-company-error">
+              <p id="vendor-company-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-contact">Contact name</label>
+              <input id="vendor-contact" name="contact_name" type="text" autocomplete="off" aria-describedby="vendor-contact-error">
+              <p id="vendor-contact-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-email">Email</label>
+              <input id="vendor-email" name="email" type="email" autocomplete="off" aria-describedby="vendor-email-error">
+              <p id="vendor-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-phone">Phone</label>
+              <input id="vendor-phone" name="phone" type="tel" autocomplete="off" aria-describedby="vendor-phone-error">
+              <p id="vendor-phone-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="vendor-trade">Trade</label>
+              <select id="vendor-trade" name="trade" aria-describedby="vendor-trade-error">
+                <option value="">Choose a trade</option>
+                <option value="Carpentry">Carpentry</option>
+                <option value="Concrete">Concrete</option>
+                <option value="Drywall">Drywall</option>
+                <option value="Electrical">Electrical</option>
+                <option value="Excavation">Excavation</option>
+                <option value="Flooring">Flooring</option>
+                <option value="HVAC">HVAC</option>
+                <option value="Landscaping">Landscaping</option>
+                <option value="Masonry">Masonry</option>
+                <option value="Painting">Painting</option>
+                <option value="Plumbing">Plumbing</option>
+                <option value="Roofing">Roofing</option>
+                <option value="Steel">Steel</option>
+                <option value="Other">Other</option>
+              </select>
+              <p id="vendor-trade-error" class="field-error"></p>
+            </div>
+            <button type="submit" class="button">Add vendor</button>
+          </form>
+        </div>
+      </section>
+
+      <section id="view-review" class="page" hidden>
+        <h1 tabindex="-1">Review queue</h1>
+        <div id="review-loading" class="loading" role="status" hidden>Loading the documents…</div>
+        <div id="review-error" class="error" role="alert" hidden>
+          <p id="review-error-text"></p>
+          <button type="button" id="review-retry" class="button">Try again</button>
+        </div>
+        <p id="review-empty" class="card empty" hidden>Nothing is waiting for review. Documents appear here when vendors upload them, so check back later.</p>
+        <ul id="review-list" class="people" aria-label="Documents waiting for review"></ul>
+      </section>
+
+      <section id="view-vendor" class="page" hidden>
+        <h1 tabindex="-1">Vendor</h1>
+        <p><a id="vendor-back" href="#/vendors">Back to Vendors</a></p>
+
+        <div id="vendor-loading" class="loading" role="status" hidden>Loading the vendor…</div>
+        <div id="vendor-error" class="error" role="alert" hidden>
+          <p id="vendor-error-text"></p>
+          <button type="button" id="vendor-retry" class="button">Try again</button>
+        </div>
+
+        <div id="vendor-details" hidden>
+          <p>Status: <span id="vendor-status" class="label"></span></p>
+
+          <div class="card">
+            <h2>Profile</h2>
+            <dl id="vendor-profile" class="known"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Documents</h2>
+            <p id="vendor-documents-empty" class="hint" hidden>No documents yet. They appear here when the vendor uploads them from their invite login.</p>
+            <ul id="vendor-documents" class="versions" aria-label="Documents"></ul>
+          </div>
+
+          <div class="card">
+            <h2>History</h2>
+            <p id="vendor-history-empty" class="hint" hidden>No changes recorded yet. Changes to this vendor will appear here.</p>
+            <ul id="vendor-history" class="versions" aria-label="Change history"></ul>
+          </div>
+
+          <div id="vendor-admin">
+          <div class="card">
+            <h2>Invite link</h2>
+            <p id="invite-help"></p>
+            <button type="button" id="vendor-invite" class="button">Create invite link</button>
+            <div id="invite-box" hidden>
+              <div class="field">
+                <label for="invite-url">Invite link</label>
+                <input id="invite-url" type="text" readonly aria-describedby="invite-url-hint">
+                <p id="invite-url-hint" class="hint">Send it to the vendor yourself: no email is sent. It works once, for 7 days.</p>
+              </div>
+              <button type="button" id="invite-copy" class="button secondary">Copy link</button>
+              <p id="invite-copy-result" class="hint" role="status"></p>
+            </div>
+          </div>
+
+          <div id="vendor-reset-card" class="card" hidden>
+            <h2>Password reset</h2>
+            <p>If the vendor has forgotten their password, send them a link to set a new one. A new link replaces any earlier one.</p>
+            <button type="button" id="vendor-reset" class="button">Create reset link</button>
+            <div id="reset-box" hidden>
+              <div class="field">
+                <label for="reset-url">Password reset link</label>
+                <input id="reset-url" type="text" readonly aria-describedby="reset-url-hint">
+                <p id="reset-url-hint" class="hint">Send it to the vendor yourself: no email is sent. It works once, for 24 hours.</p>
+              </div>
+              <button type="button" id="reset-copy" class="button secondary">Copy link</button>
+              <p id="reset-copy-result" class="hint" role="status"></p>
+            </div>
+          </div>
+
+          <div class="card">
+            <h2>Edit details</h2>
+            <form id="vendor-edit-form" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="vendor-edit-company">Company name</label>
+                <input id="vendor-edit-company" name="company_name" type="text" autocomplete="off" aria-describedby="vendor-edit-company-error">
+                <p id="vendor-edit-company-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-contact">Contact name</label>
+                <input id="vendor-edit-contact" name="contact_name" type="text" autocomplete="off" aria-describedby="vendor-edit-contact-error">
+                <p id="vendor-edit-contact-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-email">Email</label>
+                <input id="vendor-edit-email" name="email" type="email" autocomplete="off" aria-describedby="vendor-edit-email-hint vendor-edit-email-error">
+                <p id="vendor-edit-email-hint" class="hint"></p>
+                <p id="vendor-edit-email-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-phone">Phone</label>
+                <input id="vendor-edit-phone" name="phone" type="tel" autocomplete="off" aria-describedby="vendor-edit-phone-error">
+                <p id="vendor-edit-phone-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="vendor-edit-trade">Trade</label>
+                <select id="vendor-edit-trade" name="trade" aria-describedby="vendor-edit-trade-error">
+                  <option value="">Choose a trade</option>
+                  <option value="Carpentry">Carpentry</option>
+                  <option value="Concrete">Concrete</option>
+                  <option value="Drywall">Drywall</option>
+                  <option value="Electrical">Electrical</option>
+                  <option value="Excavation">Excavation</option>
+                  <option value="Flooring">Flooring</option>
+                  <option value="HVAC">HVAC</option>
+                  <option value="Landscaping">Landscaping</option>
+                  <option value="Masonry">Masonry</option>
+                  <option value="Painting">Painting</option>
+                  <option value="Plumbing">Plumbing</option>
+                  <option value="Roofing">Roofing</option>
+                  <option value="Steel">Steel</option>
+                  <option value="Other">Other</option>
+                </select>
+                <p id="vendor-edit-trade-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Save changes</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Remove vendor</h2>
+            <p>The vendor can no longer sign in. Its records are kept.</p>
+            <button type="button" id="vendor-remove" class="button danger">Remove vendor</button>
+          </div>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-portal" class="page" hidden>
+        <h1 tabindex="-1">Your company</h1>
+
+        <div id="portal-loading" class="loading" role="status" hidden>Loading your details…</div>
+        <div id="portal-error" class="error" role="alert" hidden>
+          <p id="portal-error-text"></p>
+          <button type="button" id="portal-retry" class="button">Try again</button>
+        </div>
+
+        <div id="portal-details" hidden>
+          <div class="card">
+            <p id="portal-intro"></p>
+            <dl id="portal-known" class="known"></dl>
+          </div>
+
+          <div class="card">
+            <h2>Complete your profile</h2>
+            <p>Fill in what you have now and save. You can sign in again later to finish.</p>
+            <form id="profile-form" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="profile-address">Address</label>
+                <textarea id="profile-address" name="address" rows="3" autocomplete="street-address" aria-describedby="profile-address-error"></textarea>
+                <p id="profile-address-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="profile-tax-id">Tax ID</label>
+                <input id="profile-tax-id" name="tax_id" type="text" autocomplete="off" aria-describedby="profile-tax-id-error">
+                <p id="profile-tax-id-error" class="field-error"></p>
+              </div>
+              <fieldset id="profile-trades" name="trades" class="field" aria-describedby="profile-trades-error">
+                <legend>Trades</legend>
+                <div class="check"><input id="profile-trade-carpentry" name="trades" type="checkbox" value="Carpentry"><label for="profile-trade-carpentry">Carpentry</label></div>
+                <div class="check"><input id="profile-trade-concrete" name="trades" type="checkbox" value="Concrete"><label for="profile-trade-concrete">Concrete</label></div>
+                <div class="check"><input id="profile-trade-drywall" name="trades" type="checkbox" value="Drywall"><label for="profile-trade-drywall">Drywall</label></div>
+                <div class="check"><input id="profile-trade-electrical" name="trades" type="checkbox" value="Electrical"><label for="profile-trade-electrical">Electrical</label></div>
+                <div class="check"><input id="profile-trade-excavation" name="trades" type="checkbox" value="Excavation"><label for="profile-trade-excavation">Excavation</label></div>
+                <div class="check"><input id="profile-trade-flooring" name="trades" type="checkbox" value="Flooring"><label for="profile-trade-flooring">Flooring</label></div>
+                <div class="check"><input id="profile-trade-hvac" name="trades" type="checkbox" value="HVAC"><label for="profile-trade-hvac">HVAC</label></div>
+                <div class="check"><input id="profile-trade-landscaping" name="trades" type="checkbox" value="Landscaping"><label for="profile-trade-landscaping">Landscaping</label></div>
+                <div class="check"><input id="profile-trade-masonry" name="trades" type="checkbox" value="Masonry"><label for="profile-trade-masonry">Masonry</label></div>
+                <div class="check"><input id="profile-trade-painting" name="trades" type="checkbox" value="Painting"><label for="profile-trade-painting">Painting</label></div>
+                <div class="check"><input id="profile-trade-plumbing" name="trades" type="checkbox" value="Plumbing"><label for="profile-trade-plumbing">Plumbing</label></div>
+                <div class="check"><input id="profile-trade-roofing" name="trades" type="checkbox" value="Roofing"><label for="profile-trade-roofing">Roofing</label></div>
+                <div class="check"><input id="profile-trade-steel" name="trades" type="checkbox" value="Steel"><label for="profile-trade-steel">Steel</label></div>
+                <div class="check"><input id="profile-trade-other" name="trades" type="checkbox" value="Other"><label for="profile-trade-other">Other</label></div>
+                <p id="profile-trades-error" class="field-error"></p>
+              </fieldset>
+              <button type="submit" class="button">Save profile</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Insurance certificate</h2>
+            <p id="empty-insurance" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-insurance" class="versions" aria-label="Insurance certificate versions"></ul>
+            <form id="upload-insurance" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-insurance-file">Insurance certificate file</label>
+                <input id="upload-insurance-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-insurance-file-hint upload-insurance-file-error">
+                <p id="upload-insurance-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-insurance-file-error" class="field-error"></p>
+              </div>
+              <div class="field">
+                <label for="upload-insurance-expires">Expiry date</label>
+                <input id="upload-insurance-expires" name="expires_on" type="date" aria-describedby="upload-insurance-expires-error">
+                <p id="upload-insurance-expires-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>W-9</h2>
+            <p id="empty-w9" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-w9" class="versions" aria-label="W-9 versions"></ul>
+            <form id="upload-w9" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-w9-file">W-9 file</label>
+                <input id="upload-w9-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-w9-file-hint upload-w9-file-error">
+                <p id="upload-w9-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-w9-file-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
+
+          <div class="card">
+            <h2>Signed safety form</h2>
+            <p id="empty-safety" class="hint">Not uploaded yet. Choose a file below and press Upload.</p>
+            <ul id="versions-safety" class="versions" aria-label="Signed safety form versions"></ul>
+            <form id="upload-safety" novalidate>
+              <p class="error form-error" role="alert" hidden></p>
+              <div class="field">
+                <label for="upload-safety-file">Signed safety form file</label>
+                <input id="upload-safety-file" name="file" type="file" accept=".pdf,.jpg,.jpeg,.png" aria-describedby="upload-safety-file-hint upload-safety-file-error">
+                <p id="upload-safety-file-hint" class="hint">PDF, JPG or PNG, up to 10 MB.</p>
+                <p id="upload-safety-file-error" class="field-error"></p>
+              </div>
+              <button type="submit" class="button">Upload</button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <section id="view-set-password" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Set your password</h1>
+        <form id="set-password-form" novalidate>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="new-password">New password</label>
+            <input id="new-password" name="password" type="password" autocomplete="new-password" aria-describedby="new-password-hint new-password-error">
+            <p id="new-password-hint" class="hint">At least 8 characters.</p>
+            <p id="new-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Save password</button>
+        </form>
+        <p><a href="#/signin">Back to the app</a></p>
+      </section>
+
+      <section id="view-invite" class="card auth" hidden>
+        <p class="brand">Vendor Onboarding</p>
+        <h1 tabindex="-1">Your invite</h1>
+        <div id="invite-loading" class="loading" role="status" hidden>Checking your link…</div>
+        <div id="invite-error" class="error" role="alert" hidden>
+          <p id="invite-error-text"></p>
+          <button type="button" id="invite-retry" class="button">Try again</button>
+        </div>
+        <form id="invite-form" novalidate hidden>
+          <p id="invite-who"></p>
+          <p class="error form-error" role="alert" hidden></p>
+          <div class="field">
+            <label for="invite-password">Choose a password</label>
+            <input id="invite-password" name="password" type="password" autocomplete="new-password" aria-describedby="invite-password-hint invite-password-error">
+            <p id="invite-password-hint" class="hint">At least 8 characters.</p>
+            <p id="invite-password-error" class="field-error"></p>
+          </div>
+          <button type="submit" class="button">Set password</button>
+        </form>
+        <p><a href="#/signin">Go to sign in</a></p>
+      </section>
+
+      <section id="view-team" class="page" hidden>
+        <h1 tabindex="-1">Team</h1>
+
+        <div id="link-box" class="card" hidden>
+          <div class="field">
+            <label for="link-url">Password link</label>
+            <input id="link-url" type="text" readonly aria-describedby="link-help">
+            <p id="link-help" class="hint"></p>
+          </div>
+          <button type="button" id="copy-button" class="button">Copy link</button>
+          <p id="copy-result" class="hint" role="status"></p>
+        </div>
+
+        <div id="team-loading" class="loading" role="status" hidden>Loading the team…</div>
+        <div id="team-error" class="error" role="alert" hidden>
+          <p id="team-error-text"></p>
+          <button type="button" id="team-retry" class="button">Try again</button>
+        </div>
+        <p id="team-empty" class="card empty" hidden>You are the only one on the team. Use the form below to add a Reviewer or another Admin.</p>
+        <ul id="team-list" class="people" aria-label="Team members"></ul>
+
+        <div class="card">
+          <h2>Add a team member</h2>
+          <form id="team-form" novalidate>
+            <p class="error form-error" role="alert" hidden></p>
+            <div class="field">
+              <label for="team-name">Name</label>
+              <input id="team-name" name="name" type="text" autocomplete="off" aria-describedby="team-name-error">
+              <p id="team-name-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="team-email">Email</label>
+              <input id="team-email" name="email" type="email" autocomplete="off" aria-describedby="team-email-error">
+              <p id="team-email-error" class="field-error"></p>
+            </div>
+            <div class="field">
+              <label for="team-role">Role</label>
+              <select id="team-role" name="role" aria-describedby="team-role-hint team-role-error">
+                <option value="reviewer">Reviewer</option>
+                <option value="admin">Admin</option>
+              </select>
+              <p id="team-role-hint" class="hint">A Reviewer reviews documents. An Admin can also manage logins.</p>
+              <p id="team-role-error" class="field-error"></p>
+            </div>
+            <button type="submit" class="button">Add member</button>
+          </form>
+        </div>
+      </section>
+    </main>
+  </div>
+</body>
+</html>
