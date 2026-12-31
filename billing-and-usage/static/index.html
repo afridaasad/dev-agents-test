@@ -7,7 +7,42 @@
   <link rel="stylesheet" href="static/style.css">
 </head>
 <body>
-  <div class="shell">
+  <noscript><p class="card">Turn on JavaScript in your browser to use this app.</p></noscript>
+
+  <main id="signed-out" class="auth" hidden>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#f59e0b"/>
+        <path d="M8 24V16h4v8zm6 0V8h4v16zm6 0V13h4v11z" fill="#14213d"/>
+      </svg>
+      <span>Billing and Usage</span>
+    </div>
+
+    <form id="signin-form" class="card" method="post">
+      <h1>Sign in</h1>
+      <label for="signin-email">Email</label>
+      <input id="signin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+      <label for="signin-password">Password</label>
+      <input id="signin-password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+      <p class="error" role="alert"></p>
+      <button type="submit">Sign in</button>
+      <p>New here? <a href="#/signup">Create an owner account</a></p>
+    </form>
+
+    <form id="signup-form" class="card" method="post" hidden>
+      <h1>Create account</h1>
+      <label for="signup-email">Email</label>
+      <input id="signup-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+      <label for="signup-password">Password</label>
+      <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="password-hint" required>
+      <p id="password-hint">At least 8 characters.</p>
+      <p class="error" role="alert"></p>
+      <button type="submit">Create account</button>
+      <p>Already have an account? <a href="#/">Go to sign in</a></p>
+    </form>
+  </main>
+
+  <div id="signed-in" class="shell" hidden>
     <header class="sidebar">
       <div class="brand">
         <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
@@ -19,11 +54,15 @@
       <nav aria-label="Main">
         <a href="#/">Home</a>
       </nav>
+      <div class="account">
+        <span id="account-email"></span>
+        <button id="signout" type="button">Sign out</button>
+        <p id="signout-error" class="error" role="alert"></p>
+      </div>
     </header>
     <main>
       <h1>Welcome to Billing and Usage</h1>
       <p class="card">See what each customer has used and what they owe.</p>
-      <noscript><p class="card">Turn on JavaScript in your browser to use this app.</p></noscript>
     </main>
   </div>
   <script src="static/app.js"></script>

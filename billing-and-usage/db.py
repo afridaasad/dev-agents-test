@@ -9,6 +9,19 @@ from psycopg import sql
 # The database server allows few connections.
 SLOTS = threading.BoundedSemaphore(3)
 
+TABLES = (
+    """CREATE TABLE IF NOT EXISTS users (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        email text NOT NULL UNIQUE,
+        password_hash text NOT NULL,
+        role text NOT NULL CHECK (role IN ('owner', 'customer_admin')),
+        created_at timestamptz NOT NULL DEFAULT now())""",
+    """CREATE TABLE IF NOT EXISTS sessions (
+        token_hash text PRIMARY KEY,
+        user_id bigint NOT NULL REFERENCES users (id),
+        expires_at timestamptz NOT NULL)""",
+)
+
 
 def schema_name():
     return sql.Identifier(os.environ["DB_SCHEMA"])
@@ -27,3 +40,5 @@ def init():
     """Run at every start-up, so it only creates what is missing."""
     with connect() as connection:
         connection.execute(sql.SQL("CREATE SCHEMA IF NOT EXISTS {}").format(schema_name()))
+        for table in TABLES:
+            connection.execute(table)

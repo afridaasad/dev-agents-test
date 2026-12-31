@@ -6,6 +6,7 @@ from fastapi import FastAPI
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+import auth
 import db
 
 FOLDER = Path(__file__).resolve().parent
@@ -20,6 +21,7 @@ async def lifespan(_app):
 
 app = FastAPI(title="Billing and Usage", lifespan=lifespan)
 app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
+app.include_router(auth.router)
 
 
 @app.get("/health")

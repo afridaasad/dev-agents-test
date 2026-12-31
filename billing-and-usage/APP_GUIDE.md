@@ -4,11 +4,26 @@
 From the `billing-and-usage/` folder: `python -m uvicorn app:app`, with `DATABASE_URL` and `DB_SCHEMA` set.
 
 ## Pages
-- Home (the app's front address): the product name and logo, a sidebar with a **Home** link, and the
-  heading "Welcome to Billing and Usage". No sign-in yet.
+All are on the app's front address. The part after `#` picks the page.
+- **Sign in** (shown when signed out): fields **Email** and **Password**, button **Sign in**, link
+  **Create an owner account**.
+- **Create account** (`#/signup`): fields **Email** and **Password** (8 to 200 characters), button
+  **Create account**, link **Go to sign in**. Creating an account signs you in.
+- **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
+  and the heading "Welcome to Billing and Usage".
+
+A sign-in lasts 30 days, or until you sign out.
 
 ## Endpoints
+Every `POST` must send JSON (`Content-Type: application/json`). A refusal answers `{"detail": "<message>"}`.
+The sign-in is kept in the cookie `billing_session`.
 - `GET health` (no login). Response: `{"commit": "dev"}`, or the contents of the file `COMMIT`.
+- `POST api/signup` with `{"email", "password"}`: 201 `{"email", "role": "owner"}`. 400 for a bad email or
+  password length, 409 if the email already has an account.
+- `POST api/signin` with `{"email", "password"}`: 200 `{"email", "role"}`. 401 if either is wrong.
+- `POST api/signout` with `{}`: 200 `{"signed_out": true}`.
+- `GET api/me`: 200 `{"email", "role"}`, or 401 when not signed in.
 
 ## Test data
-None yet: there are no accounts or records to set up.
+Create an owner on the **Create account** page or with `POST api/signup`, using any email that has no
+account yet. Each owner is separate. There are no other records yet.
