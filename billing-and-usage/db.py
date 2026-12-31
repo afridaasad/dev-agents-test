@@ -38,6 +38,24 @@ TABLES = (
         extra_call_price_cents bigint NOT NULL CHECK (extra_call_price_cents >= 0),
         extra_minute_price_cents bigint NOT NULL CHECK (extra_minute_price_cents >= 0))""",
     "CREATE INDEX IF NOT EXISTS plans_by_owner ON plans (owner_id)",
+    """CREATE TABLE IF NOT EXISTS customers (
+        id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+        owner_id bigint NOT NULL REFERENCES users (id),
+        name text NOT NULL,
+        email text NOT NULL UNIQUE,
+        customer_since date NOT NULL,
+        user_id bigint REFERENCES users (id))""",
+    "CREATE INDEX IF NOT EXISTS customers_by_owner ON customers (owner_id)",
+    """CREATE TABLE IF NOT EXISTS customer_plans (
+        customer_id bigint NOT NULL REFERENCES customers (id),
+        plan_id bigint NOT NULL REFERENCES plans (id),
+        starts_month date NOT NULL,
+        PRIMARY KEY (customer_id, starts_month))""",
+    "CREATE INDEX IF NOT EXISTS customer_plans_by_plan ON customer_plans (plan_id)",
+    """CREATE TABLE IF NOT EXISTS invites (
+        customer_id bigint PRIMARY KEY REFERENCES customers (id),
+        token_hash text NOT NULL UNIQUE,
+        expires_at timestamptz NOT NULL)""",
 )
 
 

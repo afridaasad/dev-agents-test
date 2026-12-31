@@ -10,7 +10,18 @@ All are on the app's front address. The part after `#` picks the page.
 - **Create account** (`#/signup`): fields **Email** and **Password** (8 to 200 characters), button
   **Create account**, link **Go to sign in**. Creating an account signs you in.
 - **Home** (signed in): a sidebar with the logo, a **Home** link, your email and a **Sign out** button,
-  and the heading "Welcome to Billing and Usage". Owners also have **Plans** and **History** links.
+  and the heading "Welcome to Billing and Usage". Owners also have **Plans**, **Customers** and **History**
+  links.
+- **Customers** (`#/customers`, owners only): a table by name with columns **Name**, **Admin email**, **Plan**,
+  **Customer since**, **Status** (Invited, Invite expired, Active) and **Actions** (cards on a narrow screen),
+  a **Search** box (name or email, any letter case), a **Plan** filter and an **Add customer** button. The form
+  has **Name** (1 to 100 characters), **Admin email** (not used by any other account or customer), **Plan**,
+  **Customer since** (empty means today; not in the future) and the buttons **Save customer** and **Cancel**.
+  Saving opens **Invite link** with the full address, **Copy link** and **Close**; the link is shown only then.
+  A row's **New invite link** asks you to confirm, then shows a new link; the old one stops working.
+- **Set password** (the invite link, `#/invite/...`): field **New password** (8 to 200 characters), button
+  **Set password**, link **Go to sign in**. It sets the customer admin's password and signs them in. A link
+  works once, for 7 days. Using a later link changes the password and signs out the admin's other sessions.
 - **Plans** (`#/plans`, owners only): a table of your plans by name, with columns **Name**, **Monthly price**,
   **Included AI calls**, **Included minutes**, **Price per extra call**, **Price per extra minute** and
   **Actions** (cards on a narrow screen), a **Search** box (matches the name, any letter case) and an
@@ -21,7 +32,8 @@ All are on the app's front address. The part after `#` picks the page.
 - **History** (`#/history`, owners only): who did what and when (times in UTC), newest first. A table with
   columns **When**, **Who**, **Action** and **What** (cards on a narrow screen), a **Search** box (matches who,
   action or what, any letter case) and an **Action** filter: All actions, Added, Changed, Cancelled, Deleted.
-  Adding, changing and deleting a plan are recorded. Before that it says "Nothing has happened yet".
+  Adding, changing and deleting a plan, adding a customer, making a new invite link and setting a password
+  from a link are recorded. Before any of these it says "Nothing has happened yet".
 
 A sign-in lasts 30 days, or until you sign out.
 
@@ -43,10 +55,23 @@ The sign-in is kept in the cookie `billing_session`.
   - `GET api/plans?search=` (optional): 200 `{"plans": [plan]}`.
   - `POST api/plans` with every field except `id`: 201 plan. 400 for a missing or bad value.
   - `POST api/plans/{id}` with every field except `id`: 200 plan. 400 as above, 404 if it is not your plan.
-  - `POST api/plans/{id}/delete` with `{}`: 200 `{"deleted": true}`, 404 if it is not your plan.
+  - `POST api/plans/{id}/delete` with `{}`: 200 `{"deleted": true}`, 404 if it is not your plan, 409 if a
+    customer is on it.
+- Customers (owner only; 401 and 403 as above). A customer is `{"id", "name", "email", "plan_id",
+  "plan_name", "customer_since", "status"}`; status is `invited`, `invite_expired` or `active`.
+  - `GET api/customers?search=&plan=` (both optional, `plan` is a plan id): 200 `{"customers": [customer]}`.
+  - `POST api/customers` with `{"name", "email", "plan_id", "customer_since"}` (`customer_since` optional,
+    `YYYY-MM-DD`): 201 customer plus `"invite_link": "#/invite/<token>"`. 400 for a bad value, 404 if the plan
+    is not yours, 409 if the email is in use.
+  - `GET api/customers/{id}`: 200 customer, 404 if it is not yours.
+  - `POST api/customers/{id}/invite` with `{}`: 200 `{"invite_link"}`, 404 if it is not yours.
+- `POST api/invite` (no login) with `{"token", "password"}`: 200 `{"email", "role": "customer_admin"}` and
+  signs in. 400 for a bad password length, 404 if the link is used, replaced, expired or unknown, 409 if the
+  email has since got an account of its own.
 
 ## Test data
 Create an owner on the **Create account** page or with `POST api/signup`, using any email that has no
 account yet. Each owner is separate. Add plans with **Add plan** or `POST api/plans`, for example
 `{"name": "Starter", "monthly_price": "49.00", "included_ai_calls": 1000, "included_minutes": 500,
-"extra_call_price": "0.05", "extra_minute_price": "0.29"}`. There are no customers yet.
+"extra_call_price": "0.05", "extra_minute_price": "0.29"}`. Then add a customer with **Add customer** or
+`POST api/customers`, and open its invite link (or `POST api/invite` with the token) to get a customer admin.

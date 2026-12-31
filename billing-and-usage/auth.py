@@ -40,6 +40,12 @@ def valid_email(email):
                 and email.isprintable() and " " not in email)
 
 
+def check_password(password):
+    """For a password being chosen."""
+    if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
+        raise HTTPException(400, f"Use a password of {PASSWORD_MIN} to {PASSWORD_MAX} characters.")
+
+
 def scrypt(password, salt):
     return hashlib.scrypt(password.encode("utf-8", "surrogatepass"), salt=salt, n=2**14, r=8, p=1)
 
@@ -100,8 +106,7 @@ def sign_up(request: Request, response: Response, body=Depends(json_body)):
     email, password = read_credentials(body)
     if not valid_email(email):
         raise HTTPException(400, "Enter an email address such as name@company.com.")
-    if not PASSWORD_MIN <= len(password) <= PASSWORD_MAX:
-        raise HTTPException(400, f"Use a password of {PASSWORD_MIN} to {PASSWORD_MAX} characters.")
+    check_password(password)
     hashed = hash_password(password)  # before connecting: it is slow on purpose
     with db.connect() as connection:
         row = connection.execute(

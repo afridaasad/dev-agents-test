@@ -86,7 +86,8 @@ button:disabled { opacity: .6; cursor: default; }
 
 .auth button { width: 100%; margin-top: .5rem; }
 
-#password-hint { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
+#password-hint, .hint { margin: .25rem 0 0; color: var(--muted); font-size: .9rem; }
+dialog select { width: 100%; }
 
 .error { color: #b91c1c; }
 .error:empty { display: none; }
@@ -147,7 +148,7 @@ dialog h2 { margin: 0; font-size: 1.25rem; overflow-wrap: anywhere; }
   .records tr { padding: .5rem 0; border-bottom: 1px solid var(--line); }
   .records td { display: flex; gap: .75rem; padding: .15rem .8rem; border: 0; }
   .records td::before { content: attr(data-label); flex: 0 0 4rem; color: var(--muted); font-weight: 600; }
-  #plans-table td::before { flex-basis: 8rem; }
+  #plans-table td::before, #customers-table td::before { flex-basis: 8rem; }
   .shell { flex-direction: column; }
   .sidebar { flex: none; padding: .75rem 1rem; }
   nav { flex-direction: row; flex-wrap: wrap; margin-top: .5rem; }

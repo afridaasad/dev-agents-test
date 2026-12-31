@@ -7,6 +7,7 @@ from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
 import auth
+import customers
 import db
 import history
 import plans
@@ -26,6 +27,7 @@ app.mount("/static", StaticFiles(directory=FOLDER / "static"), name="static")
 app.include_router(auth.router)
 app.include_router(history.router)
 app.include_router(plans.router)
+app.include_router(customers.router)
 
 
 @app.get("/health")

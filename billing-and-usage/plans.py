@@ -110,9 +110,12 @@ def delete_plan(plan_id: str, owner=Depends(auth.current_owner)):
     plan_id = read_id(plan_id)
     with db.connect() as connection:
         row = connection.execute(
-            "DELETE FROM plans WHERE id = %s AND owner_id = %s RETURNING name",
+            "SELECT name FROM plans WHERE id = %s AND owner_id = %s FOR UPDATE",
             (plan_id, owner["id"])).fetchone()
         if not row:
             raise HTTPException(404, NOT_FOUND)
+        if connection.execute("SELECT 1 FROM customer_plans WHERE plan_id = %s LIMIT 1", (plan_id,)).fetchone():
+            raise HTTPException(409, "This plan has customers on it, so it cannot be deleted.")
+        connection.execute("DELETE FROM plans WHERE id = %s AND owner_id = %s", (plan_id, owner["id"]))
         history.record(connection, owner["id"], owner, "deleted", f"Plan {row[0]}")
     return {"deleted": True}

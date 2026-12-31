@@ -3,7 +3,10 @@ const signedOut = document.getElementById("signed-out");
 const signedIn = document.getElementById("signed-in");
 const signInForm = document.getElementById("signin-form");
 const signUpForm = document.getElementById("signup-form");
+const inviteForm = document.getElementById("invite-form");
 const NO_ANSWER = "Something went wrong. Check your connection and try again.";
+const INVITE = "#/invite/";
+let signedInAs = null;
 let isOwner = false;
 
 // Sends a request. A body makes it a change. Failures come back as a plain message.
@@ -37,34 +40,44 @@ function markCurrentPage() {
 function showPage() {
   const onHistory = isOwner && location.hash === "#/history";
   const onPlans = isOwner && location.hash === "#/plans";
-  document.getElementById("home-page").hidden = onHistory || onPlans;
+  const onCustomers = isOwner && location.hash === "#/customers";
+  document.getElementById("home-page").hidden = onHistory || onPlans || onCustomers;
   document.getElementById("history-page").hidden = !onHistory;
   document.getElementById("plans-page").hidden = !onPlans;
+  document.getElementById("customers-page").hidden = !onCustomers;
   if (!onPlans) document.getElementById("plan-dialog").close();
+  if (!onCustomers) closeCustomerDialogs();
   if (onHistory) loadHistory();
   if (onPlans) loadPlans();
+  if (onCustomers) loadCustomers();
 }
 
+// An invite link shows its own form, even to someone who is already signed in.
 function showRightForm() {
-  signUpForm.hidden = location.hash !== "#/signup";
-  signInForm.hidden = !signUpForm.hidden;
+  const inviting = location.hash.startsWith(INVITE);
+  signedIn.hidden = !signedInAs || inviting;
+  signedOut.hidden = Boolean(signedInAs) && !inviting;
+  inviteForm.hidden = !inviting;
+  signUpForm.hidden = inviting || location.hash !== "#/signup";
+  signInForm.hidden = inviting || !signUpForm.hidden;
 }
 
 function showAccount(account) {
-  for (const form of [signInForm, signUpForm]) {
+  signedInAs = account;
+  for (const form of [signInForm, signUpForm, inviteForm]) {
     form.reset();
     form.querySelector(".error").textContent = "";
   }
   document.getElementById("signout-error").textContent = "";
   document.getElementById("account-email").textContent = account ? account.email : "";
-  signedIn.hidden = !account;
-  signedOut.hidden = Boolean(account);
   if (account && location.hash === "#/signup") location.hash = "#/";
   isOwner = Boolean(account) && account.role === "owner";
   document.getElementById("history-link").hidden = !isOwner;
   document.getElementById("plans-link").hidden = !isOwner;
+  document.getElementById("customers-link").hidden = !isOwner;
   clearHistory();
   clearPlans();
+  clearCustomers();
   showRightForm();
   markCurrentPage();
   showPage();
@@ -84,6 +97,26 @@ async function submitAccount(event, address) {
   button.disabled = false;
   if (answer.ok) showAccount(answer.data);
   else error.textContent = answer.message;
+}
+
+async function acceptInvite(event) {
+  event.preventDefault();
+  const button = inviteForm.querySelector("button");
+  const error = inviteForm.querySelector(".error");
+  error.textContent = "";
+  button.disabled = true;
+  const answer = await call("api/invite", {
+    token: location.hash.slice(INVITE.length),
+    password: inviteForm.elements.password.value,
+  });
+  button.disabled = false;
+  if (!answer.ok) {
+    error.textContent = answer.message;
+    return;
+  }
+  // Takes the used link out of the address and out of the browser's history.
+  history.replaceState(null, "", "#/");
+  showAccount(answer.data);
 }
 
 async function signOut() {
@@ -106,6 +139,7 @@ async function start() {
 
 signInForm.addEventListener("submit", (event) => submitAccount(event, "api/signin"));
 signUpForm.addEventListener("submit", (event) => submitAccount(event, "api/signup"));
+inviteForm.addEventListener("submit", acceptInvite);
 document.getElementById("signout").addEventListener("click", signOut);
 window.addEventListener("hashchange", () => {
   showRightForm();

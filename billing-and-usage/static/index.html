@@ -40,6 +40,16 @@
       <button type="submit">Create account</button>
       <p>Already have an account? <a href="#/">Go to sign in</a></p>
     </form>
+
+    <form id="invite-form" class="card" method="post" hidden>
+      <h1>Set password</h1>
+      <label for="invite-password">New password</label>
+      <input id="invite-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="invite-hint" required>
+      <p id="invite-hint" class="hint">At least 8 characters.</p>
+      <p class="error" role="alert"></p>
+      <button type="submit">Set password</button>
+      <p><a href="#/">Go to sign in</a></p>
+    </form>
   </main>
 
   <div id="signed-in" class="shell" hidden>
@@ -54,6 +64,7 @@
       <nav aria-label="Main">
         <a href="#/">Home</a>
         <a id="plans-link" href="#/plans" hidden>Plans</a>
+        <a id="customers-link" href="#/customers" hidden>Customers</a>
         <a id="history-link" href="#/history" hidden>History</a>
       </nav>
       <div class="account">
@@ -114,6 +125,62 @@
         </dialog>
       </section>
 
+      <section id="customers-page" hidden>
+        <h1>Customers</h1>
+        <form id="customer-filters" class="filters" role="search">
+          <label for="customer-search">Search</label>
+          <input id="customer-search" name="search" type="search" maxlength="254" placeholder="Name or email">
+          <label for="customer-plan-filter">Plan</label>
+          <select id="customer-plan-filter" name="plan">
+            <option value="">All plans</option>
+          </select>
+          <button id="customer-add" type="button">Add customer</button>
+        </form>
+        <p id="customers-error" class="error" role="alert"></p>
+        <p id="customers-note" class="card" role="status" hidden></p>
+        <table id="customers-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th><th scope="col">Admin email</th><th scope="col">Plan</th>
+              <th scope="col">Customer since</th><th scope="col">Status</th><th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="customer-rows"></tbody>
+        </table>
+
+        <dialog id="customer-dialog" aria-labelledby="customer-title">
+          <form id="customer-form" method="post">
+            <h2 id="customer-title">Add customer</h2>
+            <label for="customer-name">Name</label>
+            <input id="customer-name" name="name" maxlength="100" autocomplete="off" required>
+            <label for="customer-email">Admin email</label>
+            <input id="customer-email" name="email" type="email" maxlength="254" autocomplete="off" required>
+            <label for="customer-plan">Plan</label>
+            <select id="customer-plan" name="plan_id" required></select>
+            <label for="customer-since">Customer since</label>
+            <input id="customer-since" name="customer_since" type="date">
+            <p>Leave the date empty for today.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save customer</button>
+              <button id="customer-cancel" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="link-dialog" aria-labelledby="link-title">
+          <h2 id="link-title">Invite link</h2>
+          <label for="invite-link">Link</label>
+          <input id="invite-link" readonly>
+          <p>Send this link to the customer's admin. It works once, for 7 days, and is shown only now.</p>
+          <p id="link-note" role="status"></p>
+          <div class="actions">
+            <button id="link-copy" type="button">Copy link</button>
+            <button id="link-close" class="secondary" type="button">Close</button>
+          </div>
+        </dialog>
+      </section>
+
       <section id="history-page" hidden>
         <h1>History</h1>
         <form id="history-filters" class="filters" role="search">
@@ -142,5 +209,6 @@
   <script src="static/app.js"></script>
   <script src="static/history.js"></script>
   <script src="static/plans.js"></script>
+  <script src="static/customers.js"></script>
 </body>
 </html>
