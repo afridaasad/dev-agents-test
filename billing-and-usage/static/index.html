@@ -1,0 +1,480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Billing and Usage</title>
+  <link rel="stylesheet" href="static/style.css">
+</head>
+<body>
+  <noscript><p class="card">Turn on JavaScript in your browser to use this app.</p></noscript>
+
+  <main id="signed-out" class="auth" hidden>
+    <div class="brand">
+      <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+        <rect width="32" height="32" rx="7" fill="#f59e0b"/>
+        <path d="M8 24V16h4v8zm6 0V8h4v16zm6 0V13h4v11z" fill="#14213d"/>
+      </svg>
+      <span>Billing and Usage</span>
+    </div>
+
+    <form id="signin-form" class="card" method="post">
+      <h1>Sign in</h1>
+      <label for="signin-email">Email</label>
+      <input id="signin-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+      <label for="signin-password">Password</label>
+      <input id="signin-password" name="password" type="password" autocomplete="current-password" maxlength="200" required>
+      <p class="error" role="alert"></p>
+      <button type="submit">Sign in</button>
+      <p>New here? <a href="#/signup">Create an owner account</a></p>
+    </form>
+
+    <form id="signup-form" class="card" method="post" hidden>
+      <h1>Create account</h1>
+      <label for="signup-email">Email</label>
+      <input id="signup-email" name="email" type="email" autocomplete="username" maxlength="254" required>
+      <label for="signup-password">Password</label>
+      <input id="signup-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="password-hint" required>
+      <p id="password-hint">At least 8 characters.</p>
+      <p class="error" role="alert"></p>
+      <button type="submit">Create account</button>
+      <p>Already have an account? <a href="#/">Go to sign in</a></p>
+    </form>
+
+    <form id="invite-form" class="card" method="post" hidden>
+      <h1>Set password</h1>
+      <label for="invite-password">New password</label>
+      <input id="invite-password" name="password" type="password" autocomplete="new-password" minlength="8" maxlength="200" aria-describedby="invite-hint" required>
+      <p id="invite-hint" class="hint">At least 8 characters.</p>
+      <p class="error" role="alert"></p>
+      <button type="submit">Set password</button>
+      <p><a href="#/">Go to sign in</a></p>
+    </form>
+  </main>
+
+  <div id="signed-in" class="shell" hidden>
+    <header class="sidebar">
+      <div class="brand">
+        <svg class="logo" viewBox="0 0 32 32" width="32" height="32" aria-hidden="true">
+          <rect width="32" height="32" rx="7" fill="#f59e0b"/>
+          <path d="M8 24V16h4v8zm6 0V8h4v16zm6 0V13h4v11z" fill="#14213d"/>
+        </svg>
+        <span>Billing and Usage</span>
+      </div>
+      <nav aria-label="Main">
+        <a id="home-link" href="#/">Home</a>
+        <a id="plans-link" href="#/plans" hidden>Plans</a>
+        <a id="customers-link" href="#/customers" hidden>Customers</a>
+        <a id="usage-link" href="#/usage" hidden>Usage</a>
+        <a id="invoices-link" href="#/invoices" hidden>Invoices</a>
+        <a id="history-link" href="#/history" hidden>History</a>
+        <a id="my-invoices-link" href="#/my-invoices" hidden>Invoices</a>
+      </nav>
+      <div class="account">
+        <span id="account-email"></span>
+        <button id="signout" type="button">Sign out</button>
+        <p id="signout-error" class="error" role="alert"></p>
+      </div>
+    </header>
+    <main>
+      <section id="dashboard-page">
+        <h1>Dashboard</h1>
+        <p id="dashboard-error" class="error" role="alert"></p>
+        <p id="dashboard-note" class="card" role="status" hidden>Loading…</p>
+        <div id="dashboard-detail" hidden>
+          <p id="dashboard-month" class="hint"></p>
+          <div class="figures">
+            <div class="card">
+              <h2>Expected income this month</h2>
+              <p id="dashboard-income" class="figure"></p>
+              <p class="hint">Plan prices plus extra usage so far.</p>
+            </div>
+            <div class="card">
+              <h2>Overdue total</h2>
+              <p id="dashboard-overdue" class="figure"></p>
+              <p class="hint">Unpaid invoices older than 30 days. <a href="#/invoices">See invoices</a></p>
+            </div>
+          </div>
+          <h2 id="dashboard-over-limit-title">Customers over their limit</h2>
+          <p id="dashboard-over-limit-empty" class="card" hidden></p>
+          <table id="dashboard-over-limit" class="records" aria-labelledby="dashboard-over-limit-title" hidden>
+            <thead>
+              <tr>
+                <th scope="col">Customer</th><th scope="col">Plan</th>
+                <th scope="col">AI calls</th><th scope="col">Minutes</th>
+              </tr>
+            </thead>
+            <tbody id="dashboard-over-limit-rows"></tbody>
+          </table>
+          <h2 id="dashboard-plans-title">Customers by plan</h2>
+          <p id="dashboard-plans-empty" class="card" hidden></p>
+          <table id="dashboard-plans" class="records" aria-labelledby="dashboard-plans-title" hidden>
+            <thead>
+              <tr><th scope="col">Plan</th><th scope="col">Customers</th></tr>
+            </thead>
+            <tbody id="dashboard-plans-rows"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <section id="my-usage-page" hidden>
+        <h1 id="my-heading">Your usage</h1>
+        <p id="my-error" class="error" role="alert"></p>
+        <p id="my-note" class="card" role="status" hidden></p>
+        <div id="my-detail" hidden>
+          <p id="my-facts"></p>
+          <h2 id="my-summary-title">Current month</h2>
+          <table id="my-summary-table" class="records" aria-labelledby="my-summary-title">
+            <thead>
+              <tr>
+                <th scope="col">Type</th><th scope="col">Used</th><th scope="col">Included</th>
+                <th scope="col">Remaining</th><th scope="col">Over included</th>
+                <th scope="col">Extra cost</th><th scope="col">Warning</th>
+              </tr>
+            </thead>
+            <tbody id="my-summary-rows"></tbody>
+          </table>
+          <p id="my-summary-total"></p>
+        </div>
+      </section>
+
+      <section id="my-invoices-page" hidden>
+        <h1>Invoices</h1>
+        <form id="my-invoice-filters" class="filters" role="search">
+          <label for="my-invoice-search">Search</label>
+          <input id="my-invoice-search" name="search" type="search" maxlength="100" placeholder="Plan name">
+          <label for="my-invoice-month">Invoice month</label>
+          <input id="my-invoice-month" name="month" type="month" placeholder="YYYY-MM">
+          <label for="my-invoice-status-filter">Status</label>
+          <select id="my-invoice-status-filter" name="status">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid (with overdue)</option>
+            <option value="overdue">Overdue</option>
+          </select>
+        </form>
+        <p id="my-invoices-error" class="error" role="alert"></p>
+        <p id="my-invoices-note" class="card" role="status" hidden></p>
+        <table id="my-invoices-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Month</th><th scope="col">Invoice date</th><th scope="col">Plan</th>
+              <th scope="col">Total</th><th scope="col">Status</th>
+            </tr>
+          </thead>
+          <tbody id="my-invoice-rows"></tbody>
+        </table>
+      </section>
+
+      <section id="my-invoice-page" hidden>
+        <p class="no-print"><a id="invoice-back" href="#/my-invoices">Back to invoices</a></p>
+        <h1 id="my-invoice-heading">Invoice</h1>
+        <p id="my-invoice-error" class="error" role="alert"></p>
+        <p id="my-invoice-note" class="card" role="status" hidden></p>
+        <div id="my-invoice-detail" hidden>
+          <div class="record-top">
+            <p id="my-invoice-status"></p>
+            <button id="my-invoice-print" type="button">Print invoice</button>
+          </div>
+          <p id="my-invoice-facts"></p>
+          <table id="my-invoice-lines" class="records" aria-labelledby="my-invoice-heading">
+            <thead>
+              <tr>
+                <th scope="col">Description</th><th scope="col">Quantity</th>
+                <th scope="col">Unit price</th><th scope="col">Amount</th>
+              </tr>
+            </thead>
+            <tbody id="my-line-rows"></tbody>
+          </table>
+          <p><strong id="my-invoice-total"></strong></p>
+        </div>
+      </section>
+
+      <section id="plans-page" hidden>
+        <h1>Plans</h1>
+        <form id="plan-filters" class="filters" role="search">
+          <label for="plan-search">Search</label>
+          <input id="plan-search" name="search" type="search" maxlength="100" placeholder="Plan name">
+          <button id="plan-add" type="button">Add plan</button>
+        </form>
+        <p id="plans-error" class="error" role="alert"></p>
+        <p id="plans-note" class="card" role="status" hidden></p>
+        <table id="plans-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th><th scope="col">Monthly price</th>
+              <th scope="col">Included AI calls</th><th scope="col">Included minutes</th>
+              <th scope="col">Price per extra call</th><th scope="col">Price per extra minute</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="plan-rows"></tbody>
+        </table>
+
+        <dialog id="plan-dialog" aria-labelledby="plan-title">
+          <form id="plan-form" method="post">
+            <h2 id="plan-title">Add plan</h2>
+            <label for="plan-name">Name</label>
+            <input id="plan-name" name="name" maxlength="100" autocomplete="off" required>
+            <label for="plan-monthly-price">Monthly price</label>
+            <input id="plan-monthly-price" name="monthly_price" inputmode="decimal" autocomplete="off" required>
+            <label for="plan-calls">Included AI calls</label>
+            <input id="plan-calls" name="included_ai_calls" inputmode="numeric" autocomplete="off" required>
+            <label for="plan-minutes">Included minutes</label>
+            <input id="plan-minutes" name="included_minutes" inputmode="numeric" autocomplete="off" required>
+            <label for="plan-call-price">Price per extra call</label>
+            <input id="plan-call-price" name="extra_call_price" inputmode="decimal" autocomplete="off" required>
+            <label for="plan-minute-price">Price per extra minute</label>
+            <input id="plan-minute-price" name="extra_minute_price" inputmode="decimal" autocomplete="off" required>
+            <p>Prices are in US dollars.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save plan</button>
+              <button id="plan-cancel" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <section id="customers-page" hidden>
+        <h1>Customers</h1>
+        <form id="customer-filters" class="filters" role="search">
+          <label for="customer-search">Search</label>
+          <input id="customer-search" name="search" type="search" maxlength="254" placeholder="Name or email">
+          <label for="customer-plan-filter">Plan</label>
+          <select id="customer-plan-filter" name="plan">
+            <option value="">All plans</option>
+          </select>
+          <button id="customer-add" type="button">Add customer</button>
+        </form>
+        <p id="customers-error" class="error" role="alert"></p>
+        <p id="customers-note" class="card" role="status" hidden></p>
+        <table id="customers-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Name</th><th scope="col">Admin email</th><th scope="col">Plan</th>
+              <th scope="col">Customer since</th><th scope="col">Status</th><th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="customer-rows"></tbody>
+        </table>
+
+        <dialog id="customer-dialog" aria-labelledby="customer-title">
+          <form id="customer-form" method="post">
+            <h2 id="customer-title">Add customer</h2>
+            <label for="customer-name">Name</label>
+            <input id="customer-name" name="name" maxlength="100" autocomplete="off" required>
+            <label for="customer-email">Admin email</label>
+            <input id="customer-email" name="email" type="email" maxlength="254" autocomplete="off" required>
+            <label for="customer-plan">Plan</label>
+            <select id="customer-plan" name="plan_id" required></select>
+            <label for="customer-since">Customer since</label>
+            <input id="customer-since" name="customer_since" type="date">
+            <p>Leave the date empty for today.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save customer</button>
+              <button id="customer-cancel" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <section id="customer-page" hidden>
+        <p><a id="customer-back" href="#/customers">Back to customers</a></p>
+        <h1 id="customer-heading">Customer</h1>
+        <p id="customer-error" class="error" role="alert"></p>
+        <p id="customer-note" class="card" role="status" hidden></p>
+        <div id="customer-detail" hidden>
+          <div class="record-top">
+            <p id="customer-facts"></p>
+            <button id="customer-invite" type="button">New invite link</button>
+          </div>
+          <p id="next-plan" class="card" role="status" hidden></p>
+          <form id="change-plan-form" class="filters" method="post">
+            <label for="change-plan">New plan</label>
+            <select id="change-plan" name="plan_id" required></select>
+            <button type="submit">Change plan</button>
+          </form>
+          <p class="hint">A new plan starts on the 1st of next month.</p>
+          <p id="change-plan-error" class="error" role="alert"></p>
+          <h2 id="summary-title">Current month</h2>
+          <table id="summary-table" class="records" aria-labelledby="summary-title">
+            <thead>
+              <tr>
+                <th scope="col">Type</th><th scope="col">Used</th><th scope="col">Included</th>
+                <th scope="col">Remaining</th><th scope="col">Over included</th>
+                <th scope="col">Extra cost</th><th scope="col">Warning</th>
+              </tr>
+            </thead>
+            <tbody id="summary-rows"></tbody>
+          </table>
+          <p id="summary-total"></p>
+        </div>
+      </section>
+
+      <!-- Outside both customer pages, because each of them opens it. -->
+      <dialog id="link-dialog" aria-labelledby="link-title">
+        <h2 id="link-title">Invite link</h2>
+        <label for="invite-link">Link</label>
+        <input id="invite-link" readonly>
+        <p>Send this link to the customer's admin. It works once, for 7 days, and is shown only now.</p>
+        <p id="link-note" role="status"></p>
+        <div class="actions">
+          <button id="link-copy" type="button">Copy link</button>
+          <button id="link-close" class="secondary" type="button">Close</button>
+        </div>
+      </dialog>
+
+      <section id="usage-page" hidden>
+        <h1>Usage</h1>
+        <form id="usage-filters" class="filters" role="search">
+          <label for="usage-search">Search</label>
+          <input id="usage-search" name="search" type="search" maxlength="200" placeholder="Customer, note or reason">
+          <label for="usage-customer-filter">Customer</label>
+          <select id="usage-customer-filter" name="customer">
+            <option value="">All customers</option>
+          </select>
+          <label for="usage-type-filter">Type</label>
+          <select id="usage-type-filter" name="type">
+            <option value="">All types</option>
+            <option value="calls">AI calls</option>
+            <option value="minutes">Minutes</option>
+          </select>
+          <label for="usage-status-filter">Status</label>
+          <select id="usage-status-filter" name="status">
+            <option value="">All statuses</option>
+            <option value="recorded">Recorded</option>
+            <option value="cancelled">Cancelled</option>
+          </select>
+          <button id="usage-add" type="button">Record usage</button>
+        </form>
+        <p id="usage-error" class="error" role="alert"></p>
+        <p id="usage-note" class="card" role="status" hidden></p>
+        <table id="usage-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Date</th><th scope="col">Customer</th><th scope="col">Type</th>
+              <th scope="col">Amount</th><th scope="col">Note</th><th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="usage-rows"></tbody>
+        </table>
+
+        <dialog id="usage-dialog" aria-labelledby="usage-title">
+          <form id="usage-form" method="post">
+            <h2 id="usage-title">Record usage</h2>
+            <label for="usage-customer">Customer</label>
+            <select id="usage-customer" name="customer_id" required></select>
+            <label for="usage-date">Date</label>
+            <input id="usage-date" name="date" type="date" required>
+            <label for="usage-type">Type</label>
+            <select id="usage-type" name="type" required>
+              <option value="calls">AI calls</option>
+              <option value="minutes">Minutes</option>
+            </select>
+            <label for="usage-amount">Amount</label>
+            <input id="usage-amount" name="amount" inputmode="numeric" autocomplete="off" required>
+            <label for="usage-note-text">Note</label>
+            <input id="usage-note-text" name="note" maxlength="200" autocomplete="off">
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Save usage</button>
+              <button id="usage-close" class="secondary" type="button">Cancel</button>
+            </div>
+          </form>
+        </dialog>
+
+        <dialog id="cancel-dialog" aria-labelledby="cancel-title">
+          <form id="cancel-form" method="post">
+            <h2 id="cancel-title">Cancel entry</h2>
+            <p id="cancel-what"></p>
+            <label for="cancel-reason">Reason</label>
+            <input id="cancel-reason" name="reason" maxlength="200" autocomplete="off" required>
+            <p>The entry is kept, but no longer counted. This cannot be undone.</p>
+            <p class="error" role="alert"></p>
+            <div class="actions">
+              <button type="submit">Cancel entry</button>
+              <button id="cancel-keep" class="secondary" type="button">Keep entry</button>
+            </div>
+          </form>
+        </dialog>
+      </section>
+
+      <section id="invoices-page" hidden>
+        <h1>Invoices</h1>
+        <form id="close-form" class="filters" method="post">
+          <label for="close-month">Month</label>
+          <input id="close-month" name="month" type="month" placeholder="YYYY-MM" required>
+          <label for="close-date">Invoice date</label>
+          <input id="close-date" name="invoice_date" type="date">
+          <button type="submit">Close month</button>
+        </form>
+        <p class="hint">Closing a finished month makes one invoice for each customer: plan price plus extra usage. An invoice cannot be changed afterwards.</p>
+        <p id="close-error" class="error" role="alert"></p>
+        <p id="close-note" class="card" role="status" hidden></p>
+        <form id="invoice-filters" class="filters" role="search">
+          <label for="invoice-search">Search</label>
+          <input id="invoice-search" name="search" type="search" maxlength="100" placeholder="Customer or plan">
+          <label for="invoice-month">Invoice month</label>
+          <input id="invoice-month" name="month" type="month" placeholder="YYYY-MM">
+          <label for="invoice-status">Status</label>
+          <select id="invoice-status" name="status">
+            <option value="">All statuses</option>
+            <option value="paid">Paid</option>
+            <option value="unpaid">Unpaid (with overdue)</option>
+            <option value="overdue">Overdue</option>
+          </select>
+          <!-- invoices.js gives it its address: the file needs a sign-in, and follows the filters. -->
+          <a id="invoice-export" class="button-link">Export CSV</a>
+        </form>
+        <p id="invoices-error" class="error" role="alert"></p>
+        <p id="invoices-note" class="card" role="status" hidden></p>
+        <table id="invoices-table" class="records" hidden>
+          <thead>
+            <tr>
+              <th scope="col">Customer</th><th scope="col">Month</th><th scope="col">Invoice date</th>
+              <th scope="col">Plan</th><th scope="col">Total</th><th scope="col">Status</th>
+              <th scope="col">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="invoice-rows"></tbody>
+        </table>
+      </section>
+
+      <section id="history-page" hidden>
+        <h1>History</h1>
+        <form id="history-filters" class="filters" role="search">
+          <label for="history-search">Search</label>
+          <input id="history-search" name="search" type="search" maxlength="200" placeholder="Who or what">
+          <label for="history-action">Action</label>
+          <select id="history-action" name="action">
+            <option value="">All actions</option>
+            <option value="added">Added</option>
+            <option value="changed">Changed</option>
+            <option value="cancelled">Cancelled</option>
+            <option value="deleted">Deleted</option>
+          </select>
+        </form>
+        <p id="history-error" class="error" role="alert"></p>
+        <p id="history-note" class="card" role="status" hidden></p>
+        <table id="history-table" class="records" hidden>
+          <thead>
+            <tr><th scope="col">When</th><th scope="col">Who</th><th scope="col">Action</th><th scope="col">What</th></tr>
+          </thead>
+          <tbody id="history-rows"></tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+  <script src="static/app.js"></script>
+  <script src="static/history.js"></script>
+  <script src="static/plans.js"></script>
+  <script src="static/customers.js"></script>
+  <script src="static/usage.js"></script>
+  <script src="static/invoices.js"></script>
+  <script src="static/my.js"></script>
+  <script src="static/dashboard.js"></script>
+</body>
+</html>
